@@ -1,0 +1,103 @@
+import type { IconName } from '#lib/components/ui/icons';
+import { site } from '#lib/config/site';
+
+export type AppId = 'main' | 'computer' | 'recycle' | 'readme' | 'display' | 'find' | 'error';
+
+export interface WindowMeta {
+	title: string;
+	icon: IconName;
+	width: number;
+	height: number;
+}
+
+export const appWindows: Record<Exclude<AppId, 'main'>, WindowMeta> = {
+	computer: { title: 'My Computer', icon: 'computer', width: 560, height: 430 },
+	recycle: { title: 'Recycle Bin', icon: 'bin', width: 500, height: 340 },
+	readme: { title: 'Read Me - Ridwan OS 95', icon: 'readme', width: 580, height: 430 },
+	display: { title: 'Display Properties', icon: 'display', width: 430, height: 400 },
+	find: { title: 'Find: All Files', icon: 'find', width: 480, height: 330 },
+	error: { title: 'Ridwan OS 95', icon: 'error', width: 430, height: 230 }
+};
+
+export interface RouteWindowMeta extends WindowMeta {
+	route: string;
+}
+
+export const routeWindows: Record<string, RouteWindowMeta> = {
+	'/': {
+		route: '/',
+		title: `About - ${site.title}`,
+		icon: 'contact',
+		width: 720,
+		height: 580
+	},
+	'/projects': {
+		route: '/projects',
+		title: 'Projects - C:\\Projects',
+		icon: 'folder',
+		width: 780,
+		height: 590
+	},
+	'/blog': {
+		route: '/blog',
+		title: 'Blog - C:\\Blog',
+		icon: 'blog',
+		width: 720,
+		height: 540
+	},
+	'/certifications': {
+		route: '/certifications',
+		title: 'Certifications',
+		icon: 'certificate',
+		width: 540,
+		height: 380
+	},
+	'/contact': {
+		route: '/contact',
+		title: 'Contact - Address Book',
+		icon: 'mail',
+		width: 640,
+		height: 520
+	}
+};
+
+export function routeMeta(pathname: string, postTitle?: string): RouteWindowMeta {
+	if (pathname.startsWith('/blog/') && pathname !== '/blog') {
+		return {
+			route: pathname,
+			title: `${postTitle ?? 'Article'} - WordPad`,
+			icon: 'document',
+			width: 820,
+			height: 620
+		};
+	}
+
+	return (
+		routeWindows[pathname] ?? {
+			route: pathname,
+			title: site.os,
+			icon: 'computer',
+			width: 640,
+			height: 480
+		}
+	);
+}
+
+export const desktopIcons = [
+	{ id: 'about', label: 'About Me', icon: 'contact', href: '/' },
+	{ id: 'projects', label: 'Projects', icon: 'folder', href: '/projects' },
+	{ id: 'blog', label: 'Blog', icon: 'blog', href: '/blog' },
+	{ id: 'certifications', label: 'Certifications', icon: 'certificate', href: '/certifications' },
+	{ id: 'contact', label: 'Contact', icon: 'mail', href: '/contact' },
+	{ id: 'computer', label: 'My Computer', icon: 'computer', app: 'computer' },
+	{ id: 'recycle', label: 'Recycle Bin', icon: 'bin', app: 'recycle' },
+	{ id: 'readme', label: 'Read Me', icon: 'readme', app: 'readme' }
+] as const;
+
+export const startPrograms = [
+	{ label: 'About Me', icon: 'contact', href: '/' },
+	{ label: 'Projects', icon: 'folder', href: '/projects' },
+	{ label: 'Blog', icon: 'blog', href: '/blog' },
+	{ label: 'Certifications', icon: 'certificate', href: '/certifications' },
+	{ label: 'Contact', icon: 'mail', href: '/contact' }
+] as const;

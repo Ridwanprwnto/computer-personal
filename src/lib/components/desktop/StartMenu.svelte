@@ -1,0 +1,254 @@
+<script lang="ts">
+	import { startPrograms } from '#lib/config/navigation';
+	import { settings } from '#lib/stores/settings.svelte';
+	import { playSound } from '#lib/utils/sounds';
+	import PixelIcon from '#lib/components/ui/PixelIcon.svelte';
+
+	interface PostLink {
+		slug: string;
+		title: string;
+		publishedAt: string;
+	}
+
+	let {
+		posts = [],
+		onclose,
+		onnavigate,
+		onopenapp,
+		onrun,
+		onshutdown,
+		onfind,
+		onreadme,
+		onopensettings
+	}: {
+		posts?: PostLink[];
+		onclose: () => void;
+		onnavigate: (href: string) => void;
+		onopenapp: (id: 'computer' | 'recycle' | 'readme' | 'display' | 'find') => void;
+		onrun: () => void;
+		onshutdown: () => void;
+		onfind: () => void;
+		onreadme: () => void;
+		onopensettings: () => void;
+	} = $props();
+
+	let submenu = $state<string | null>(null);
+
+	function navigate(href: string) {
+		playSound('open');
+		onnavigate(href);
+		onclose();
+	}
+
+	function openApp(id: 'computer' | 'recycle' | 'readme' | 'display' | 'find') {
+		playSound('open');
+		onopenapp(id);
+		onclose();
+	}
+
+	function toggleSubmenu(name: string) {
+		submenu = submenu === name ? null : name;
+	}
+</script>
+
+<div class="start-menu" role="menu" aria-label="Start menu">
+	<div class="start-banner" aria-hidden="true">Ridwan OS 95</div>
+	<div class="start-items">
+		<div style="position: relative;">
+			<button
+				class="start-item"
+				class:open={submenu === 'programs'}
+				role="menuitem"
+				aria-haspopup="menu"
+				aria-expanded={submenu === 'programs'}
+				onclick={() => toggleSubmenu('programs')}
+				onmouseenter={() => (submenu = 'programs')}
+			>
+				<PixelIcon name="folder" size={24} />
+				<span>Programs</span>
+				<span class="chevron" aria-hidden="true">▶</span>
+			</button>
+			{#if submenu === 'programs'}
+				<div class="start-submenu" role="menu" aria-label="Programs">
+					{#each startPrograms as program (program.href)}
+						<button class="start-item" role="menuitem" onclick={() => navigate(program.href)}>
+							<PixelIcon name={program.icon} size={16} />
+							<span>{program.label}</span>
+						</button>
+					{/each}
+					<div class="menu-separator"></div>
+					<button class="start-item" role="menuitem" onclick={() => openApp('computer')}>
+						<PixelIcon name="computer" size={16} />
+						<span>My Computer</span>
+					</button>
+					<button class="start-item" role="menuitem" onclick={() => openApp('recycle')}>
+						<PixelIcon name="bin" size={16} />
+						<span>Recycle Bin</span>
+					</button>
+				</div>
+			{/if}
+		</div>
+
+		<div style="position: relative;">
+			<button
+				class="start-item"
+				class:open={submenu === 'documents'}
+				role="menuitem"
+				aria-haspopup="menu"
+				aria-expanded={submenu === 'documents'}
+				onclick={() => toggleSubmenu('documents')}
+				onmouseenter={() => (submenu = 'documents')}
+			>
+				<PixelIcon name="document" size={24} />
+				<span>Documents</span>
+				<span class="chevron" aria-hidden="true">▶</span>
+			</button>
+			{#if submenu === 'documents'}
+				<div class="start-submenu" role="menu" aria-label="Documents">
+					{#if posts.length === 0}
+						<button class="start-item" role="menuitem" disabled>No documents</button>
+					{:else}
+						{#each posts as post (post.slug)}
+							<button
+								class="start-item"
+								role="menuitem"
+								onclick={() => navigate(`/blog/${post.slug}`)}
+							>
+								<PixelIcon name="file-text" size={16} />
+								<span
+									style="max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
+								>
+									{post.title}
+								</span>
+							</button>
+						{/each}
+					{/if}
+				</div>
+			{/if}
+		</div>
+
+		<div style="position: relative;">
+			<button
+				class="start-item"
+				class:open={submenu === 'settings'}
+				role="menuitem"
+				aria-haspopup="menu"
+				aria-expanded={submenu === 'settings'}
+				onclick={() => toggleSubmenu('settings')}
+				onmouseenter={() => (submenu = 'settings')}
+			>
+				<PixelIcon name="settings" size={24} />
+				<span>Settings</span>
+				<span class="chevron" aria-hidden="true">▶</span>
+			</button>
+			{#if submenu === 'settings'}
+				<div class="start-submenu" role="menu" aria-label="Settings">
+					<button
+						class="start-item"
+						role="menuitem"
+						onclick={() => {
+							onopensettings();
+							onclose();
+						}}
+					>
+						<PixelIcon name="display" size={16} />
+						<span>Display Properties</span>
+					</button>
+					<button
+						class="start-item"
+						role="menuitemcheckbox"
+						aria-checked={settings.crt}
+						onclick={() => {
+							settings.toggleCrt();
+							playSound('click');
+						}}
+					>
+						<PixelIcon name="display" size={16} />
+						<span>{settings.crt ? '✓' : ' '} CRT scanlines</span>
+					</button>
+					<button
+						class="start-item"
+						role="menuitemcheckbox"
+						aria-checked={settings.sound}
+						onclick={() => {
+							settings.toggleSound();
+							if (settings.sound) playSound('click');
+						}}
+					>
+						<PixelIcon name={settings.sound ? 'speaker' : 'speaker-muted'} size={16} />
+						<span>{settings.sound ? '✓' : ' '} Sound effects</span>
+					</button>
+				</div>
+			{/if}
+		</div>
+
+		<div style="position: relative;">
+			<button
+				class="start-item"
+				class:open={submenu === 'find'}
+				role="menuitem"
+				aria-haspopup="menu"
+				aria-expanded={submenu === 'find'}
+				onclick={() => toggleSubmenu('find')}
+				onmouseenter={() => (submenu = 'find')}
+			>
+				<PixelIcon name="find" size={24} />
+				<span>Find</span>
+				<span class="chevron" aria-hidden="true">▶</span>
+			</button>
+			{#if submenu === 'find'}
+				<div class="start-submenu" role="menu" aria-label="Find">
+					<button
+						class="start-item"
+						role="menuitem"
+						onclick={() => {
+							onfind();
+							onclose();
+						}}
+					>
+						<PixelIcon name="find" size={16} />
+						<span>Files or Folders...</span>
+					</button>
+				</div>
+			{/if}
+		</div>
+
+		<button
+			class="start-item"
+			role="menuitem"
+			onclick={() => {
+				onreadme();
+				onclose();
+			}}
+		>
+			<PixelIcon name="readme" size={24} />
+			<span>Help</span>
+		</button>
+
+		<div class="menu-separator"></div>
+
+		<button
+			class="start-item"
+			role="menuitem"
+			onclick={() => {
+				onrun();
+				onclose();
+			}}
+		>
+			<PixelIcon name="run" size={24} />
+			<span>Run...</span>
+		</button>
+
+		<button
+			class="start-item"
+			role="menuitem"
+			onclick={() => {
+				onshutdown();
+				onclose();
+			}}
+		>
+			<PixelIcon name="shutdown" size={24} />
+			<span>Shut Down...</span>
+		</button>
+	</div>
+</div>

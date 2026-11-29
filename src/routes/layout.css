@@ -1,0 +1,4 @@
+@import '../lib/styles/win95.css';
+@import 'tailwindcss';
+@plugin '@tailwindcss/forms';
+@plugin '@tailwindcss/typography';

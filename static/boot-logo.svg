@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="104" height="104" viewBox="0 0 16 16" fill="none" shape-rendering="crispEdges">
+	<title>Ridwan OS 95</title>
+	<rect x="1" y="2" width="6" height="5" fill="#d00000" />
+	<rect x="8" y="2" width="6" height="5" fill="#00a800" />
+	<rect x="1" y="8" width="6" height="5" fill="#0000d8" />
+	<rect x="8" y="8" width="6" height="5" fill="#f0c000" />
+	<path d="M2 3h4v3H2zM9 3h4v3H9zM2 9h4v3H2zM9 9h4v3H9z" fill="#ffffff" opacity="0.25" />
+</svg>

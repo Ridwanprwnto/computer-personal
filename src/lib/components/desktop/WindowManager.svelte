@@ -1,0 +1,34 @@
+<script lang="ts">
+	import { desktop } from '#lib/stores/desktop.svelte';
+	import type { BlogPostMeta } from '#lib/data/posts';
+	import Window from './Window.svelte';
+	import MyComputerApp from '#lib/components/apps/MyComputerApp.svelte';
+	import RecycleBinApp from '#lib/components/apps/RecycleBinApp.svelte';
+	import ReadMeApp from '#lib/components/apps/ReadMeApp.svelte';
+	import DisplayProperties from '#lib/components/apps/DisplayProperties.svelte';
+	import FindApp from '#lib/components/apps/FindApp.svelte';
+
+	let { posts = [] }: { posts?: BlogPostMeta[] } = $props();
+</script>
+
+{#each desktop.openWindows as win (win.id)}
+	{#if win.id !== 'main'}
+		<Window id={win.id}>
+			{#if win.id === 'computer'}
+				<MyComputerApp />
+			{:else if win.id === 'recycle'}
+				<RecycleBinApp />
+			{:else if win.id === 'readme'}
+				<ReadMeApp />
+			{:else if win.id === 'display'}
+				<DisplayProperties />
+			{:else if win.id === 'find'}
+				<FindApp {posts} />
+			{:else if win.id === 'error'}
+				<div style="padding: 16px; display: flex; gap: 12px;">
+					<p style="margin: 0;">This program has performed an illegal operation.</p>
+				</div>
+			{/if}
+		</Window>
+	{/if}
+{/each}

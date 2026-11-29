@@ -1,0 +1,183 @@
+const icons = {
+	computer: `
+		<rect x="1" y="2" width="14" height="9" fill="#c0c0c0" stroke="#000"/>
+		<rect x="2" y="3" width="12" height="7" fill="#008080"/>
+		<rect x="3" y="4" width="10" height="5" fill="#00b0b0"/>
+		<rect x="5" y="11" width="6" height="1" fill="#808080"/>
+		<rect x="3" y="12" width="10" height="2" fill="#c0c0c0" stroke="#000"/>
+	`,
+	folder: `
+		<path d="M1 3h5l1 1h8v10H1z" fill="#f0c000" stroke="#000"/>
+		<path d="M2 6h12v7H2z" fill="#ffe060" stroke="#000"/>
+		<path d="M2 6h12v1H2z" fill="#fff3a0"/>
+	`,
+	'folder-open': `
+		<path d="M1 3h5l1 1h8v4H1z" fill="#f0c000" stroke="#000"/>
+		<path d="M1 7h14l-2 7H1z" fill="#ffe060" stroke="#000"/>
+		<path d="M2 8h12l-1 5H2z" fill="#fff3a0"/>
+	`,
+	document: `
+		<path d="M3 1h7l3 3v11H3z" fill="#fff" stroke="#000"/>
+		<path d="M10 1v3h3" fill="#c0c0c0" stroke="#000"/>
+		<rect x="5" y="6" width="6" height="1" fill="#000080"/>
+		<rect x="5" y="8" width="6" height="1" fill="#000080"/>
+		<rect x="5" y="10" width="4" height="1" fill="#000080"/>
+	`,
+	blog: `
+		<path d="M3 1h7l3 3v11H3z" fill="#fff" stroke="#000"/>
+		<path d="M10 1v3h3" fill="#c0c0c0" stroke="#000"/>
+		<rect x="5" y="5" width="6" height="1" fill="#000080"/>
+		<rect x="5" y="7" width="6" height="1" fill="#000080"/>
+		<rect x="5" y="9" width="6" height="1" fill="#000080"/>
+		<rect x="5" y="11" width="4" height="1" fill="#000080"/>
+		<path d="M11 11l3-3 1 1-3 3-2 1z" fill="#f0c000" stroke="#000"/>
+	`,
+	mail: `
+		<rect x="1" y="3" width="14" height="10" fill="#fff" stroke="#000"/>
+		<path d="M1 4l7 5 7-5" fill="none" stroke="#000"/>
+		<path d="M1 12l5-4M15 12l-5-4" fill="none" stroke="#808080"/>
+	`,
+	certificate: `
+		<circle cx="8" cy="6" r="4" fill="#f0c000" stroke="#000"/>
+		<circle cx="8" cy="6" r="2" fill="#fff3a0" stroke="#000"/>
+		<path d="M6 9l-1 6 3-2 3 2-1-6" fill="#d00000" stroke="#000"/>
+		<path d="M7 5h2v2H7z" fill="#fff"/>
+	`,
+	contact: `
+		<circle cx="8" cy="5" r="3" fill="#e8c0a0" stroke="#000"/>
+		<path d="M2 15c0-3 3-5 6-5s6 2 6 5z" fill="#000080" stroke="#000"/>
+		<rect x="4" y="1" width="8" height="14" fill="none" stroke="#000" opacity="0"/>
+	`,
+	bin: `
+		<path d="M4 4h8l-1 11H5z" fill="#c0c0c0" stroke="#000"/>
+		<path d="M3 3h10v2H3z" fill="#dfdfdf" stroke="#000"/>
+		<rect x="6" y="6" width="1" height="7" fill="#808080"/>
+		<rect x="9" y="6" width="1" height="7" fill="#808080"/>
+		<path d="M6 2h4" stroke="#000"/>
+	`,
+	settings: `
+		<rect x="6" y="1" width="4" height="3" fill="#808080" stroke="#000"/>
+		<rect x="6" y="12" width="4" height="3" fill="#808080" stroke="#000"/>
+		<rect x="1" y="6" width="3" height="4" fill="#808080" stroke="#000"/>
+		<rect x="12" y="6" width="3" height="4" fill="#808080" stroke="#000"/>
+		<circle cx="8" cy="8" r="4" fill="#c0c0c0" stroke="#000"/>
+		<circle cx="8" cy="8" r="1.5" fill="#000080"/>
+	`,
+	run: `
+		<rect x="1" y="2" width="14" height="12" fill="#c0c0c0" stroke="#000"/>
+		<rect x="1" y="2" width="14" height="3" fill="#000080"/>
+		<path d="M4 8l4 2-4 2z" fill="#00a800" stroke="#000"/>
+		<rect x="9" y="8" width="4" height="1" fill="#000"/>
+		<rect x="9" y="10" width="3" height="1" fill="#000"/>
+	`,
+	help: `
+		<circle cx="8" cy="8" r="7" fill="#0000d8" stroke="#000"/>
+		<path d="M6 5c0-2 4-2 4 0 0 1-2 1-2 3" fill="none" stroke="#fff" stroke-width="2"/>
+		<rect x="7" y="11" width="2" height="2" fill="#fff"/>
+	`,
+	shutdown: `
+		<circle cx="8" cy="8" r="6" fill="#d00000" stroke="#000"/>
+		<path d="M8 4v4" stroke="#fff" stroke-width="2"/>
+		<path d="M5 6a4 4 0 1 0 6 0" fill="none" stroke="#fff" stroke-width="2"/>
+	`,
+	speaker: `
+		<path d="M2 6h3l4-4v12l-4-4H2z" fill="#c0c0c0" stroke="#000"/>
+		<path d="M11 5c2 2 2 4 0 6M13 3c3 3 3 7 0 10" fill="none" stroke="#000"/>
+	`,
+	'speaker-muted': `
+		<path d="M2 6h3l4-4v12l-4-4H2z" fill="#c0c0c0" stroke="#000"/>
+		<path d="M11 6l4 4M15 6l-4 4" stroke="#d00000" stroke-width="2"/>
+	`,
+	error: `
+		<circle cx="8" cy="8" r="7" fill="#d00000" stroke="#000"/>
+		<path d="M5 5l6 6M11 5l-6 6" stroke="#fff" stroke-width="2"/>
+	`,
+	warning: `
+		<path d="M8 1l7 13H1z" fill="#f0c000" stroke="#000"/>
+		<rect x="7" y="5" width="2" height="5" fill="#000"/>
+		<rect x="7" y="11" width="2" height="2" fill="#000"/>
+	`,
+	info: `
+		<circle cx="8" cy="8" r="7" fill="#0000d8" stroke="#000"/>
+		<rect x="7" y="6" width="2" height="6" fill="#fff"/>
+		<rect x="7" y="3" width="2" height="2" fill="#fff"/>
+	`,
+	start: `
+		<rect x="1" y="2" width="6" height="5" fill="#d00000"/>
+		<rect x="8" y="2" width="6" height="5" fill="#00a800"/>
+		<rect x="1" y="8" width="6" height="5" fill="#0000d8"/>
+		<rect x="8" y="8" width="6" height="5" fill="#f0c000"/>
+		<path d="M2 3h4v3H2zM9 3h4v3H9zM2 9h4v3H2zM9 9h4v3H9z" fill="#fff" opacity=".25"/>
+	`,
+	floppy: `
+		<path d="M2 1h10l2 2v12H2z" fill="#c0c0c0" stroke="#000"/>
+		<rect x="4" y="1" width="7" height="5" fill="#dfdfdf" stroke="#000"/>
+		<rect x="9" y="2" width="2" height="3" fill="#000080"/>
+		<rect x="4" y="8" width="8" height="6" fill="#fff" stroke="#000"/>
+		<rect x="5" y="9" width="6" height="1" fill="#000080"/>
+	`,
+	network: `
+		<rect x="1" y="2" width="6" height="5" fill="#c0c0c0" stroke="#000"/>
+		<rect x="2" y="3" width="4" height="3" fill="#008080"/>
+		<rect x="9" y="8" width="6" height="5" fill="#c0c0c0" stroke="#000"/>
+		<rect x="10" y="9" width="4" height="3" fill="#008080"/>
+		<path d="M4 7v3h7V8" fill="none" stroke="#000"/>
+	`,
+	find: `
+		<circle cx="7" cy="7" r="4" fill="#fff" stroke="#000"/>
+		<circle cx="7" cy="7" r="3" fill="#c0e8ff"/>
+		<path d="M10 10l4 4" stroke="#000" stroke-width="2"/>
+	`,
+	readme: `
+		<path d="M2 2h6v12H2z" fill="#fff" stroke="#000"/>
+		<path d="M8 2h6v12H8z" fill="#dfdfdf" stroke="#000"/>
+		<rect x="4" y="4" width="2" height="1" fill="#000080"/>
+		<rect x="4" y="6" width="2" height="1" fill="#000080"/>
+		<rect x="10" y="4" width="2" height="1" fill="#000080"/>
+		<rect x="10" y="6" width="2" height="1" fill="#000080"/>
+	`,
+	display: `
+		<rect x="1" y="1" width="14" height="11" fill="#c0c0c0" stroke="#000"/>
+		<rect x="2" y="2" width="12" height="9" fill="#000080"/>
+		<rect x="3" y="3" width="3" height="2" fill="#d00000"/>
+		<rect x="6" y="3" width="3" height="2" fill="#00a800"/>
+		<rect x="9" y="3" width="3" height="2" fill="#f0c000"/>
+		<rect x="3" y="6" width="9" height="3" fill="#008080"/>
+		<rect x="5" y="12" width="6" height="2" fill="#808080"/>
+	`,
+	lock: `
+		<rect x="3" y="7" width="10" height="8" fill="#f0c000" stroke="#000"/>
+		<path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="#000" stroke-width="2"/>
+		<rect x="7" y="10" width="2" height="3" fill="#000"/>
+	`,
+	check: `
+		<path d="M2 8l4 4 8-9" fill="none" stroke="#00a800" stroke-width="3"/>
+	`,
+	'arrow-right': `
+		<path d="M2 7h9V4l4 4-4 4V9H2z" fill="#000080" stroke="#000"/>
+	`,
+	'arrow-left': `
+		<path d="M14 7H5V4L1 8l4 4V9h9z" fill="#000080" stroke="#000"/>
+	`,
+	up: `
+		<path d="M7 14V5H4l4-4 4 4H9v9z" fill="#000080" stroke="#000"/>
+	`,
+	home: `
+		<path d="M1 8l7-6 7 6v7H1z" fill="#f0c000" stroke="#000"/>
+		<path d="M3 8l5-4 5 4v6H3z" fill="#ffe060" stroke="#000"/>
+		<rect x="7" y="9" width="2" height="5" fill="#000080"/>
+	`,
+	'file-text': `
+		<path d="M3 1h7l3 3v11H3z" fill="#fff" stroke="#000"/>
+		<path d="M10 1v3h3" fill="#c0c0c0" stroke="#000"/>
+		<rect x="5" y="6" width="6" height="1" fill="#000"/>
+		<rect x="5" y="8" width="6" height="1" fill="#000"/>
+		<rect x="5" y="10" width="4" height="1" fill="#000"/>
+	`
+} as const;
+
+export type IconName = keyof typeof icons;
+
+export function iconMarkup(name: IconName): string {
+	return icons[name];
+}

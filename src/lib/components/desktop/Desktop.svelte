@@ -1,0 +1,315 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import { onMount } from 'svelte';
+	import { afterNavigate, goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { desktop } from '#lib/stores/desktop.svelte';
+	import { settings, wallpaperColors } from '#lib/stores/settings.svelte';
+	import { playSound, playStartupOnce } from '#lib/utils/sounds';
+	import { desktopIcons, routeMeta, type AppId } from '#lib/config/navigation';
+	import type { BlogPostMeta } from '#lib/data/posts';
+	import DesktopIcon from './DesktopIcon.svelte';
+	import Window from './Window.svelte';
+	import WindowManager from './WindowManager.svelte';
+	import Taskbar from './Taskbar.svelte';
+	import StartMenu from './StartMenu.svelte';
+	import ContextMenu from './ContextMenu.svelte';
+	import Dialog from './Dialog.svelte';
+	import BootScreen from './BootScreen.svelte';
+	import ShutdownScreen from './ShutdownScreen.svelte';
+	import RunDialog from './RunDialog.svelte';
+	import ShutdownDialog from './ShutdownDialog.svelte';
+	import PixelIcon from '#lib/components/ui/PixelIcon.svelte';
+
+	let { children, posts = [] }: { children: Snippet; posts?: BlogPostMeta[] } = $props();
+
+	let startOpen = $state(false);
+	let contextMenu = $state<{ x: number; y: number } | null>(null);
+	let selectedIcon = $state<string | null>(null);
+	let iconSort = $state<'name' | 'type'>('name');
+	let layoutNonce = $state(0);
+	let runOpen = $state(false);
+	let shutdownOpen = $state(false);
+	let showShutdown = $state(false);
+	let errorDialog = $state<{ title: string; message: string } | null>(null);
+	let showBoot = $state(true);
+	let startupPlayed = $state(false);
+
+	const postTitle = $derived((page.data as { post?: { title?: string } }).post?.title);
+	const meta = $derived(routeMeta(page.url.pathname, postTitle));
+
+	const sortedIcons = $derived(
+		[...desktopIcons].sort((a, b) => {
+			if (iconSort === 'type')
+				return a.icon.localeCompare(b.icon) || a.label.localeCompare(b.label);
+			return a.label.localeCompare(b.label);
+		})
+	);
+
+	afterNavigate(() => {
+		desktop.openWindow('main');
+	});
+
+	$effect(() => {
+		desktop.setWindowMeta('main', meta);
+	});
+
+	onMount(() => {
+		settings.load();
+
+		let booted = false;
+		try {
+			booted = sessionStorage.getItem('ridwan-os-booted') === '1';
+		} catch {
+			// keep the default when session storage is unavailable
+		}
+
+		if (booted) {
+			showBoot = false;
+			return;
+		}
+
+		const timer = window.setTimeout(() => finishBoot(), settings.reduceMotion ? 300 : 1600);
+		return () => window.clearTimeout(timer);
+	});
+
+	function finishBoot() {
+		showBoot = false;
+		try {
+			sessionStorage.setItem('ridwan-os-booted', '1');
+		} catch {
+			// session storage may be unavailable
+		}
+		desktop.openWindow('main');
+	}
+
+	function handleFirstInteraction() {
+		if (startupPlayed) return;
+		startupPlayed = true;
+		playStartupOnce();
+	}
+
+	function navigate(href: string) {
+		desktop.openWindow('main');
+		playSound('open');
+		void goto(resolve(href as '/'));
+		startOpen = false;
+		contextMenu = null;
+	}
+
+	function openApp(id: Exclude<AppId, 'main'>) {
+		playSound('open');
+		desktop.openWindow(id);
+		startOpen = false;
+		contextMenu = null;
+	}
+
+	function openIcon(href: string | undefined, app: Exclude<AppId, 'main'> | undefined) {
+		if (href) navigate(href);
+		else if (app) openApp(app);
+	}
+
+	function handleDesktopClick(event: MouseEvent) {
+		const target = event.target as HTMLElement;
+		if (
+			target.closest('.start-menu') ||
+			target.closest('.context-menu') ||
+			target.closest('.start-button') ||
+			target.closest('.desktop-icon')
+		) {
+			return;
+		}
+		startOpen = false;
+		contextMenu = null;
+		selectedIcon = null;
+	}
+
+	function handleContextMenu(event: MouseEvent) {
+		if ((event.target as HTMLElement).closest('.w95-window')) return;
+		event.preventDefault();
+		startOpen = false;
+		selectedIcon = null;
+		contextMenu = { x: event.clientX, y: event.clientY };
+	}
+
+	function handleGlobalKeydown(event: KeyboardEvent) {
+		if (event.key !== 'Escape') return;
+		if (startOpen) startOpen = false;
+		else if (contextMenu) contextMenu = null;
+		else if (errorDialog) errorDialog = null;
+		else if (runOpen) runOpen = false;
+		else if (shutdownOpen) shutdownOpen = false;
+	}
+
+	function showError(message: string, title = 'Error') {
+		playSound('error');
+		errorDialog = { title, message };
+	}
+
+	function handleRun(command: string) {
+		runOpen = false;
+		const normalized = command
+			.trim()
+			.toLowerCase()
+			.replace(/\.exe$/, '');
+
+		switch (normalized) {
+			case 'about':
+			case 'home':
+				navigate('/');
+				break;
+			case 'projects':
+			case 'explorer':
+				navigate('/projects');
+				break;
+			case 'blog':
+				navigate('/blog');
+				break;
+			case 'contact':
+				navigate('/contact');
+				break;
+			case 'certs':
+			case 'certifications':
+				navigate('/certifications');
+				break;
+			case 'help':
+			case 'readme':
+				openApp('readme');
+				break;
+			case 'display':
+			case 'settings':
+				openApp('display');
+				break;
+			case 'find':
+				openApp('find');
+				break;
+			case 'shutdown':
+				shutdownOpen = true;
+				break;
+			default:
+				showError(
+					`Cannot find the file '${command}' (or one of its components). Make sure the path and filename are correct and that all required libraries are available.`
+				);
+		}
+	}
+
+	function confirmShutdown() {
+		shutdownOpen = false;
+		playSound('shutdown');
+		showShutdown = true;
+	}
+
+	function refreshDesktop() {
+		playSound('click');
+		desktop.clampAll();
+		layoutNonce += 1;
+		selectedIcon = null;
+		contextMenu = null;
+	}
+</script>
+
+<svelte:window onkeydown={handleGlobalKeydown} onresize={() => desktop.clampAll()} />
+
+{#snippet errorButtons()}
+	<button class="w95-button" onclick={() => (errorDialog = null)}>OK</button>
+{/snippet}
+
+<div
+	class="w95-desktop"
+	class:crt-on={settings.crt}
+	class:reduce-motion={settings.reduceMotion}
+	style="background: {wallpaperColors[settings.wallpaper]};"
+	onclick={handleDesktopClick}
+	oncontextmenu={handleContextMenu}
+	onpointerdown={handleFirstInteraction}
+	role="presentation"
+>
+	<div class="desktop-icons" aria-label="Desktop icons">
+		{#key layoutNonce}
+			{#each sortedIcons as icon (icon.id)}
+				<DesktopIcon
+					label={icon.label}
+					icon={icon.icon}
+					selected={selectedIcon === icon.id}
+					onselect={() => (selectedIcon = icon.id)}
+					onopen={() =>
+						openIcon('href' in icon ? icon.href : undefined, 'app' in icon ? icon.app : undefined)}
+				/>
+			{/each}
+		{/key}
+	</div>
+
+	{#if desktop.windows.main.open}
+		<Window id="main">
+			{@render children()}
+		</Window>
+	{/if}
+
+	<WindowManager {posts} />
+
+	<Taskbar {startOpen} onstart={() => (startOpen = !startOpen)} />
+
+	{#if startOpen}
+		<StartMenu
+			{posts}
+			onclose={() => (startOpen = false)}
+			onnavigate={navigate}
+			onopenapp={openApp}
+			onrun={() => (runOpen = true)}
+			onshutdown={() => (shutdownOpen = true)}
+			onfind={() => openApp('find')}
+			onreadme={() => openApp('readme')}
+			onopensettings={() => openApp('display')}
+		/>
+	{/if}
+
+	{#if contextMenu}
+		<ContextMenu
+			x={contextMenu.x}
+			y={contextMenu.y}
+			onclose={() => (contextMenu = null)}
+			onrefresh={refreshDesktop}
+			onproperties={() => openApp('display')}
+			onerror={(message: string) => showError(message)}
+			onsort={(mode: 'name' | 'type') => {
+				iconSort = mode;
+				contextMenu = null;
+			}}
+		/>
+	{/if}
+
+	<div class="crt-overlay" aria-hidden="true"></div>
+
+	{#if showBoot}
+		<BootScreen onskip={finishBoot} />
+	{/if}
+
+	{#if showShutdown}
+		<ShutdownScreen
+			onrestart={() => window.location.reload()}
+			onreturn={() => (showShutdown = false)}
+		/>
+	{/if}
+
+	{#if runOpen}
+		<RunDialog onclose={() => (runOpen = false)} onrun={handleRun} />
+	{/if}
+
+	{#if shutdownOpen}
+		<ShutdownDialog onclose={() => (shutdownOpen = false)} onshutdown={confirmShutdown} />
+	{/if}
+
+	{#if errorDialog}
+		<Dialog
+			title={errorDialog.title}
+			icon="error"
+			onclose={() => (errorDialog = null)}
+			buttons={errorButtons}
+			width={460}
+		>
+			<PixelIcon name="error" size={32} />
+			<p style="margin: 0;">{errorDialog.message}</p>
+		</Dialog>
+	{/if}
+</div>

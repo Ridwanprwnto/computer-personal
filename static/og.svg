@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#008080"/>
+  <g font-family="Tahoma, Verdana, sans-serif" shape-rendering="crispEdges">
+    <rect x="170" y="92" width="860" height="430" fill="#000000"/>
+    <rect x="172" y="94" width="856" height="426" fill="#c0c0c0"/>
+    <rect x="172" y="94" width="856" height="28" fill="#000080"/>
+    <rect x="176" y="98" width="856" height="2" fill="#ffffff" opacity="0.35"/>
+    <text x="196" y="114" fill="#ffffff" font-size="16" font-weight="bold">Ridwan OS 95 - About</text>
+    <rect x="968" y="99" width="22" height="18" fill="#c0c0c0"/>
+    <rect x="968" y="99" width="22" height="2" fill="#ffffff"/>
+    <rect x="968" y="99" width="2" height="18" fill="#ffffff"/>
+    <rect x="970" y="117" width="20" height="2" fill="#000000"/>
+    <rect x="988" y="117" width="2" height="2" fill="#000000"/>
+    <rect x="994" y="99" width="22" height="18" fill="#c0c0c0"/>
+    <rect x="994" y="99" width="22" height="2" fill="#ffffff"/>
+    <rect x="994" y="99" width="2" height="18" fill="#ffffff"/>
+    <rect x="996" y="117" width="20" height="2" fill="#000000"/>
+    <rect x="996" y="103" width="20" height="12" fill="none" stroke="#000000" stroke-width="2"/>
+    <rect x="1020" y="99" width="22" height="18" fill="#c0c0c0"/>
+    <rect x="1020" y="99" width="22" height="2" fill="#ffffff"/>
+    <rect x="1020" y="99" width="2" height="18" fill="#ffffff"/>
+    <rect x="1022" y="117" width="20" height="2" fill="#000000"/>
+    <path d="M1026 103 l12 12 M1038 103 l-12 12" stroke="#000000" stroke-width="2"/>
+
+    <rect x="188" y="140" width="824" height="358" fill="#c0c0c0"/>
+    <rect x="188" y="140" width="824" height="2" fill="#ffffff"/>
+    <rect x="188" y="140" width="2" height="358" fill="#ffffff"/>
+    <rect x="188" y="496" width="824" height="2" fill="#808080"/>
+    <rect x="1010" y="140" width="2" height="358" fill="#808080"/>
+
+    <rect x="204" y="156" width="792" height="326" fill="#ffffff"/>
+    <rect x="204" y="156" width="792" height="2" fill="#808080"/>
+    <rect x="204" y="156" width="2" height="326" fill="#808080"/>
+    <rect x="204" y="480" width="792" height="2" fill="#ffffff"/>
+    <rect x="994" y="156" width="2" height="326" fill="#ffffff"/>
+
+    <rect x="224" y="176" width="152" height="152" fill="#c0c0c0"/>
+    <rect x="224" y="176" width="152" height="2" fill="#ffffff"/>
+    <rect x="224" y="176" width="2" height="152" fill="#ffffff"/>
+    <rect x="224" y="326" width="152" height="2" fill="#808080"/>
+    <rect x="374" y="176" width="2" height="152" fill="#808080"/>
+    <g transform="translate(240 192)">
+      <rect x="0" y="0" width="120" height="120" fill="#e8e0d8"/>
+      <rect x="28" y="18" width="64" height="36" fill="#3a2a20"/>
+      <rect x="18" y="48" width="84" height="60" fill="#d8b8a0"/>
+      <rect x="30" y="56" width="60" height="40" fill="#e8d0c0"/>
+      <rect x="42" y="64" width="10" height="6" fill="#2a1a12"/>
+      <rect x="70" y="64" width="10" height="6" fill="#2a1a12"/>
+      <rect x="48" y="84" width="24" height="4" fill="#8a5a4a"/>
+    </g>
+
+    <text x="400" y="202" fill="#000000" font-size="34" font-weight="bold">Ridwan Purwanto</text>
+    <text x="400" y="230" fill="#000080" font-size="17">IT professional - software, database &amp; architecture</text>
+    <text x="400" y="268" fill="#000000" font-size="15">I combine technical expertise with analytical thinking to</text>
+    <text x="400" y="290" fill="#000000" font-size="15">create effective solutions. Outside of coding, I enjoy fitness</text>
+    <text x="400" y="312" fill="#000000" font-size="15">and philosophical-scientific discussions.</text>
+
+    <text x="400" y="352" fill="#000000" font-size="15" font-weight="bold">Skills</text>
+    <g font-size="13" font-weight="bold">
+      <rect x="400" y="362" width="58" height="24" fill="#c0c0c0"/><text x="410" y="379" fill="#000000">JavaScript</text>
+      <rect x="464" y="362" width="52" height="24" fill="#c0c0c0"/><text x="474" y="379" fill="#000000">React</text>
+      <rect x="522" y="362" width="62" height="24" fill="#c0c0c0"/><text x="532" y="379" fill="#000000">SvelteKit</text>
+      <rect x="590" y="362" width="42" height="24" fill="#c0c0c0"/><text x="600" y="379" fill="#000000">Bun</text>
+      <rect x="638" y="362" width="62" height="24" fill="#c0c0c0"/><text x="648" y="379" fill="#000000">Node.js</text>
+      <rect x="706" y="362" width="74" height="24" fill="#c0c0c0"/><text x="716" y="379" fill="#000000">PostgreSQL</text>
+      <rect x="786" y="362" width="64" height="24" fill="#c0c0c0"/><text x="796" y="379" fill="#000000">Docker</text>
+      <rect x="856" y="362" width="74" height="24" fill="#c0c0c0"/><text x="866" y="379" fill="#000000">Grafana</text>
+      <rect x="400" y="392" width="58" height="24" fill="#c0c0c0"/><text x="410" y="409" fill="#000000">Proxmox</text>
+      <rect x="464" y="392" width="48" height="24" fill="#c0c0c0"/><text x="474" y="409" fill="#000000">Kong</text>
+      <rect x="518" y="392" width="56" height="24" fill="#c0c0c0"/><text x="528" y="409" fill="#000000">Jenkins</text>
+      <rect x="580" y="392" width="66" height="24" fill="#c0c0c0"/><text x="590" y="409" fill="#000000">Prometheus</text>
+    </g>
+
+    <rect x="204" y="502" width="792" height="26" fill="#c0c0c0"/>
+    <rect x="204" y="502" width="792" height="2" fill="#ffffff"/>
+    <rect x="204" y="502" width="2" height="26" fill="#ffffff"/>
+    <text x="218" y="520" fill="#000000" font-size="13">8 object(s)</text>
+    <text x="920" y="520" fill="#000000" font-size="13">My Computer</text>
+
+    <rect x="170" y="560" width="860" height="40" fill="#c0c0c0"/>
+    <rect x="170" y="560" width="860" height="2" fill="#ffffff"/>
+    <rect x="170" y="598" width="860" height="2" fill="#808080"/>
+    <rect x="176" y="566" width="82" height="28" fill="#c0c0c0"/>
+    <rect x="176" y="566" width="82" height="2" fill="#ffffff"/>
+    <rect x="176" y="566" width="2" height="28" fill="#ffffff"/>
+    <rect x="176" y="592" width="82" height="2" fill="#808080"/>
+    <rect x="256" y="566" width="2" height="28" fill="#808080"/>
+    <g transform="translate(184 570)">
+      <rect x="0" y="2" width="10" height="10" fill="#ff0000"/>
+      <rect x="8" y="0" width="10" height="10" fill="#00a800"/>
+      <rect x="2" y="10" width="10" height="10" fill="#0000d8"/>
+      <rect x="10" y="8" width="10" height="10" fill="#f0c000"/>
+      <rect x="4" y="4" width="12" height="12" fill="none" stroke="#000000"/>
+    </g>
+    <text x="212" y="585" fill="#000000" font-size="15" font-weight="bold">Start</text>
+    <rect x="268" y="566" width="120" height="28" fill="#c0c0c0"/>
+    <rect x="268" y="566" width="120" height="2" fill="#808080"/>
+    <rect x="268" y="566" width="2" height="28" fill="#808080"/>
+    <rect x="268" y="592" width="120" height="2" fill="#ffffff"/>
+    <text x="280" y="585" fill="#000000" font-size="13" font-weight="bold">About</text>
+    <rect x="940" y="566" width="82" height="28" fill="#c0c0c0"/>
+    <rect x="940" y="566" width="82" height="2" fill="#808080"/>
+    <rect x="940" y="566" width="2" height="28" fill="#808080"/>
+    <rect x="940" y="592" width="82" height="2" fill="#ffffff"/>
+    <text x="956" y="585" fill="#000000" font-size="14" font-weight="bold">12:34</text>
+
+    <text x="600" y="52" fill="#ffffff" font-size="18" text-anchor="middle" font-weight="bold">PORTFOLIO &amp; PERSONAL BLOG</text>
+  </g>
+</svg>
