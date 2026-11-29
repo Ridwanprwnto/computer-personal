@@ -88,6 +88,11 @@ const icons = {
 		<path d="M2 6h3l4-4v12l-4-4H2z" fill="#c0c0c0" stroke="#000"/>
 		<path d="M11 6l4 4M15 6l-4 4" stroke="#d00000" stroke-width="2"/>
 	`,
+	music: `
+		<path d="M6 13V3l7-2v10" fill="none" stroke="#000" stroke-width="1.5"/>
+		<ellipse cx="4" cy="13" rx="2.5" ry="2" fill="#000080" stroke="#000"/>
+		<ellipse cx="11" cy="11" rx="2.5" ry="2" fill="#000080" stroke="#000"/>
+	`,
 	error: `
 		<circle cx="8" cy="8" r="7" fill="#d00000" stroke="#000"/>
 		<path d="M5 5l6 6M11 5l-6 6" stroke="#fff" stroke-width="2"/>

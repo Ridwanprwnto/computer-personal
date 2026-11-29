@@ -71,7 +71,8 @@ function initialWindows(): Record<AppId, WindowState> {
 		readme: createWindow('readme', appWindows.readme, false, 78),
 		display: createWindow('display', appWindows.display, false, 104),
 		find: createWindow('find', appWindows.find, false, 130),
-		error: createWindow('error', appWindows.error, false, 156)
+		player: createWindow('player', appWindows.player, false, 156),
+		error: createWindow('error', appWindows.error, false, 182)
 	};
 }
 

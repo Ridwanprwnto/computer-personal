@@ -1,7 +1,8 @@
 import type { IconName } from '#lib/components/ui/icons';
 import { site } from '#lib/config/site';
 
-export type AppId = 'main' | 'computer' | 'recycle' | 'readme' | 'display' | 'find' | 'error';
+export type AppId =
+	'main' | 'computer' | 'recycle' | 'readme' | 'display' | 'find' | 'player' | 'error';
 
 export interface WindowMeta {
 	title: string;
@@ -16,6 +17,7 @@ export const appWindows: Record<Exclude<AppId, 'main'>, WindowMeta> = {
 	readme: { title: 'Read Me - Ridwan OS 95', icon: 'readme', width: 580, height: 430 },
 	display: { title: 'Display Properties', icon: 'display', width: 430, height: 400 },
 	find: { title: 'Find: All Files', icon: 'find', width: 480, height: 330 },
+	player: { title: 'Media Player', icon: 'music', width: 560, height: 440 },
 	error: { title: 'Ridwan OS 95', icon: 'error', width: 430, height: 230 }
 };
 
@@ -91,7 +93,8 @@ export const desktopIcons = [
 	{ id: 'contact', label: 'Contact', icon: 'mail', href: '/contact' },
 	{ id: 'computer', label: 'My Computer', icon: 'computer', app: 'computer' },
 	{ id: 'recycle', label: 'Recycle Bin', icon: 'bin', app: 'recycle' },
-	{ id: 'readme', label: 'Read Me', icon: 'readme', app: 'readme' }
+	{ id: 'readme', label: 'Read Me', icon: 'readme', app: 'readme' },
+	{ id: 'player', label: 'Music Player', icon: 'music', app: 'player' }
 ] as const;
 
 export const startPrograms = [

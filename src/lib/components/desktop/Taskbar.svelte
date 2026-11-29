@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { desktop } from '#lib/stores/desktop.svelte';
 	import { settings } from '#lib/stores/settings.svelte';
+	import { player } from '#lib/stores/player.svelte';
 	import { playSound } from '#lib/utils/sounds';
 	import PixelIcon from '#lib/components/ui/PixelIcon.svelte';
 
@@ -60,6 +61,21 @@
 		playSound('open');
 		desktop.openWindow('display');
 	}
+
+	function toggleMusic() {
+		playSound('click');
+		player.toggleFromTray();
+	}
+
+	const musicLabel = $derived(
+		player.status === 'error'
+			? 'Music player error'
+			: player.isPlaying
+				? `Music: ${player.currentTrack?.title ?? 'Playing'}`
+				: player.status === 'ready'
+					? 'Music: Paused'
+					: 'Music player'
+	);
 </script>
 
 <footer class="taskbar" aria-label="Taskbar">
@@ -91,6 +107,15 @@
 	</div>
 
 	<div class="tray" aria-label="System tray">
+		<button
+			class="tray-button"
+			aria-label={musicLabel}
+			title={musicLabel}
+			aria-pressed={player.isPlaying}
+			onclick={toggleMusic}
+		>
+			<PixelIcon name="music" size={16} />
+		</button>
 		<button
 			class="tray-button"
 			aria-label={settings.sound ? 'Mute sound effects' : 'Enable sound effects'}

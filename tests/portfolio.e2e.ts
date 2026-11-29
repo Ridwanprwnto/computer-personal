@@ -105,3 +105,16 @@ test('shows the Start menu and runs a command', async ({ page }) => {
 	await expect(page).toHaveURL(/\/blog$/);
 	await expect(page.getByRole('dialog', { name: /Blog/ })).toBeVisible();
 });
+
+test('opens the Music Player window from the desktop icon', async ({ page }) => {
+	await openDesktop(page);
+
+	await page.getByRole('button', { name: 'Open Music Player' }).dblclick();
+
+	const dialog = page.getByRole('dialog', { name: 'Media Player' });
+	await expect(dialog).toBeVisible();
+	await expect(dialog.getByRole('menubar')).toBeVisible();
+	await expect(dialog.locator('.player-playlist')).toBeVisible();
+	await expect(dialog.getByRole('toolbar', { name: 'Playback controls' })).toBeVisible();
+	await expect(dialog.getByRole('button', { name: 'Play' })).toBeVisible();
+});

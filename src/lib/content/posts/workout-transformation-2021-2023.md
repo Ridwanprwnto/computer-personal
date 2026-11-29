@@ -1,10 +1,10 @@
 ---
-lang: "id"
-title: "Perjalanan Workout: Dari 53 kg ke 75 kg (Oktober 2021 - Mei 2023)"
-publishedAt: "2023-05-31"
-summary: "Catatan perjalanan workout antara Oktober 2021 dan Mei 2023: dari kurang percaya diri dengan penampilan dan berat badan, berat badan naik dari 53 kg menjadi 75 kg, dan masa otot ikut bertambah."
-tags: "Workout, Fitness, Transformasi, Disiplin, Kesehatan"
-image: "/images/workout/after.jpg"
+lang: 'id'
+title: 'Perjalanan Workout: Dari 53 kg ke 75 kg (Oktober 2021 - Mei 2023)'
+publishedAt: '2023-05-31'
+summary: 'Catatan perjalanan workout antara Oktober 2021 dan Mei 2023: dari kurang percaya diri dengan penampilan dan berat badan, berat badan naik dari 53 kg menjadi 75 kg, dan masa otot ikut bertambah.'
+tags: 'Workout, Fitness, Transformasi, Disiplin, Kesehatan'
+image: '/images/workout/after.jpg'
 ---
 
 Ada periode dalam hidup ketika perubahan tidak datang dari satu keputusan besar, melainkan dari kebiasaan kecil yang diulang hampir setiap hari. Antara Oktober 2021 dan Mei 2023 saya menjalani program workout dengan tujuan yang sederhana: menaikkan berat badan dan membangun masa otot. Yang tidak saya duga, dorongan awalnya justru berasal dari rasa kurang percaya diri pada penampilan dan berat badan saya sendiri. Tulisan ini adalah catatan tentang proses itu, bukan resep instan.

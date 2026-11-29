@@ -46,6 +46,7 @@ VITE_SITE_URL=https://your-domain.example bun run build
 - Projects: `src/lib/data/projects.ts`
 - Certifications: `src/lib/data/certifications.ts`
 - Blog articles: Markdown files in `src/lib/content/posts/`
+- Music playlist: `src/lib/data/music.ts` — set `playlistUrl` to your SoundCloud playlist permalink; the Music Player app streams it through the official SoundCloud Widget API (no API key needed)
 
 Add a new article by creating `src/lib/content/posts/<slug>.md` with frontmatter:
 

@@ -6,12 +6,14 @@
 	import { page } from '$app/state';
 	import { desktop } from '#lib/stores/desktop.svelte';
 	import { settings, wallpaperColors } from '#lib/stores/settings.svelte';
+	import { player } from '#lib/stores/player.svelte';
 	import { playSound, playStartupOnce } from '#lib/utils/sounds';
 	import { desktopIcons, routeMeta, type AppId } from '#lib/config/navigation';
 	import type { BlogPostMeta } from '#lib/data/posts';
 	import DesktopIcon from './DesktopIcon.svelte';
 	import Window from './Window.svelte';
 	import WindowManager from './WindowManager.svelte';
+	import SoundCloudHost from './SoundCloudHost.svelte';
 	import Taskbar from './Taskbar.svelte';
 	import StartMenu from './StartMenu.svelte';
 	import ContextMenu from './ContextMenu.svelte';
@@ -184,6 +186,11 @@
 			case 'find':
 				openApp('find');
 				break;
+			case 'player':
+			case 'music':
+			case 'mediaplayer':
+				openApp('player');
+				break;
 			case 'shutdown':
 				shutdownOpen = true;
 				break;
@@ -196,6 +203,7 @@
 
 	function confirmShutdown() {
 		shutdownOpen = false;
+		player.pause();
 		playSound('shutdown');
 		showShutdown = true;
 	}
@@ -247,6 +255,8 @@
 	{/if}
 
 	<WindowManager {posts} />
+
+	<SoundCloudHost />
 
 	<Taskbar {startOpen} onstart={() => (startOpen = !startOpen)} />
 

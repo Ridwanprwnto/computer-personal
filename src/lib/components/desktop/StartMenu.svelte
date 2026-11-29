@@ -24,7 +24,7 @@
 		posts?: PostLink[];
 		onclose: () => void;
 		onnavigate: (href: string) => void;
-		onopenapp: (id: 'computer' | 'recycle' | 'readme' | 'display' | 'find') => void;
+		onopenapp: (id: 'computer' | 'recycle' | 'readme' | 'display' | 'find' | 'player') => void;
 		onrun: () => void;
 		onshutdown: () => void;
 		onfind: () => void;
@@ -40,7 +40,7 @@
 		onclose();
 	}
 
-	function openApp(id: 'computer' | 'recycle' | 'readme' | 'display' | 'find') {
+	function openApp(id: 'computer' | 'recycle' | 'readme' | 'display' | 'find' | 'player') {
 		playSound('open');
 		onopenapp(id);
 		onclose();
@@ -84,6 +84,10 @@
 					<button class="start-item" role="menuitem" onclick={() => openApp('recycle')}>
 						<PixelIcon name="bin" size={16} />
 						<span>Recycle Bin</span>
+					</button>
+					<button class="start-item" role="menuitem" onclick={() => openApp('player')}>
+						<PixelIcon name="music" size={16} />
+						<span>Music Player</span>
 					</button>
 				</div>
 			{/if}
