@@ -38,13 +38,17 @@ export interface SoundCloudWidget {
 	load(url: string, options?: Record<string, string | boolean>): void;
 }
 
+/**
+ * Exact event names emitted by the widget, mirroring `SC.Widget.Events`
+ * inside `w.soundcloud.com/player/api.js` (progress events are camelCase).
+ */
 export const widgetEvents = {
 	ready: 'ready',
-	load: 'load',
+	loadProgress: 'loadProgress',
 	play: 'play',
 	pause: 'pause',
 	finish: 'finish',
-	playProgress: 'play_progress',
+	playProgress: 'playProgress',
 	seek: 'seek',
 	error: 'error'
 } as const;
@@ -126,6 +130,7 @@ export function waitForReady(widget: SoundCloudWidget, timeoutMs = 15000): Promi
 	return new Promise<void>((resolve, reject) => {
 		const onReady = () => {
 			window.clearTimeout(timer);
+			widget.unbind(widgetEvents.ready, onReady);
 			resolve();
 		};
 		const timer = window.setTimeout(() => {
