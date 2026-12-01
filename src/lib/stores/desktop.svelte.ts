@@ -72,7 +72,8 @@ function initialWindows(): Record<AppId, WindowState> {
 		display: createWindow('display', appWindows.display, false, 104),
 		find: createWindow('find', appWindows.find, false, 130),
 		player: createWindow('player', appWindows.player, false, 156),
-		error: createWindow('error', appWindows.error, false, 182)
+		games: createWindow('games', appWindows.games, false, 182),
+		error: createWindow('error', appWindows.error, false, 208)
 	};
 }
 

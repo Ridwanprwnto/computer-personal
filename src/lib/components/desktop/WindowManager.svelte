@@ -8,6 +8,7 @@
 	import DisplayProperties from '#lib/components/apps/DisplayProperties.svelte';
 	import FindApp from '#lib/components/apps/FindApp.svelte';
 	import MediaPlayerApp from '#lib/components/apps/MediaPlayerApp.svelte';
+	import GameStationApp from '#lib/components/apps/GameStationApp.svelte';
 
 	let { posts = [] }: { posts?: BlogPostMeta[] } = $props();
 </script>
@@ -27,6 +28,8 @@
 				<FindApp {posts} />
 			{:else if win.id === 'player'}
 				<MediaPlayerApp />
+			{:else if win.id === 'games'}
+				<GameStationApp />
 			{:else if win.id === 'error'}
 				<div style="padding: 16px; display: flex; gap: 12px;">
 					<p style="margin: 0;">This program has performed an illegal operation.</p>

@@ -16,7 +16,6 @@
 
 <svelte:head>
 	<meta name="author" content={site.name} />
-	<meta name="theme-color" content="#008080" />
 	<meta property="og:site_name" content={site.os} />
 	<meta property="og:locale" content={locale} />
 	<meta name="twitter:card" content="summary_large_image" />

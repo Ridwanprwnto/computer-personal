@@ -118,3 +118,183 @@ test('opens the Music Player window from the desktop icon', async ({ page }) => 
 	await expect(dialog.getByRole('toolbar', { name: 'Playback controls' })).toBeVisible();
 	await expect(dialog.getByRole('button', { name: 'Play' })).toBeVisible();
 });
+
+test('opens the Game Station and shows the three-game library', async ({ page }) => {
+	await openDesktop(page);
+
+	await page.getByRole('button', { name: 'Open Game Station' }).dblclick();
+
+	const dialog = page.getByRole('dialog', { name: 'Game Station' });
+	await expect(dialog).toBeVisible();
+	await expect(dialog.locator('.game-tile')).toHaveCount(3);
+	await expect(dialog.getByRole('button', { name: 'Minesweeper' })).toBeVisible();
+	await expect(dialog.getByRole('button', { name: 'Solitaire' })).toBeVisible();
+	await expect(dialog.getByRole('button', { name: 'Pinball' })).toBeVisible();
+	await expect(dialog.locator('.statusbar')).toContainText('double-click to play');
+});
+
+test('plays a Minesweeper turn from the Game Station', async ({ page }) => {
+	await openDesktop(page);
+	await page.getByRole('button', { name: 'Open Game Station' }).dblclick();
+
+	const dialog = page.getByRole('dialog', { name: 'Game Station' });
+	await dialog.getByRole('button', { name: 'Minesweeper' }).dblclick();
+
+	const grid = dialog.locator('.mine-grid');
+	await expect(grid).toBeVisible();
+	await expect(grid.locator('button')).toHaveCount(81);
+
+	await grid.locator('button').nth(0).click({ button: 'right' });
+	await expect(grid.locator('button').nth(0)).toHaveAttribute('aria-label', /flagged/);
+
+	await grid.locator('button').nth(40).click();
+	await expect(dialog.locator('.mine-status')).toContainText('Playing');
+});
+
+test('switches Minesweeper difficulty from the Game Station', async ({ page }) => {
+	await openDesktop(page);
+	await page.getByRole('button', { name: 'Open Game Station' }).dblclick();
+
+	const dialog = page.getByRole('dialog', { name: 'Game Station' });
+	await dialog.getByRole('button', { name: 'Minesweeper' }).dblclick();
+
+	await dialog.getByRole('button', { name: 'Intermediate' }).click();
+
+	await expect(dialog.locator('.mine-grid button')).toHaveCount(256);
+	await expect(dialog.locator('.game-variant-label')).toHaveText('Intermediate');
+});
+
+test('deals a Solitaire table from the Game Station', async ({ page }) => {
+	await openDesktop(page);
+	await page.getByRole('button', { name: 'Open Game Station' }).dblclick();
+
+	const dialog = page.getByRole('dialog', { name: 'Game Station' });
+	await dialog.getByRole('button', { name: 'Solitaire' }).dblclick();
+
+	await expect(dialog.locator('.solitaire')).toBeVisible();
+	await expect(dialog.locator('.pile-col .sol-card')).toHaveCount(28);
+	await expect(dialog.locator('.game-toolbar-title')).toHaveText('Solitaire');
+
+	const stock = dialog.getByRole('button', { name: /Stock, \d+ cards/ });
+	await expect(stock).toHaveAccessibleName('Stock, 24 cards');
+	await stock.click();
+	await expect(dialog.getByRole('button', { name: 'Stock, 23 cards' })).toBeVisible();
+});
+
+test('launches the pinball table with the keyboard', async ({ page }) => {
+	await openDesktop(page);
+	await page.getByRole('button', { name: 'Open Game Station' }).dblclick();
+
+	const dialog = page.getByRole('dialog', { name: 'Game Station' });
+	await dialog.getByRole('button', { name: 'Pinball' }).dblclick();
+
+	const canvas = dialog.locator('.pin-canvas');
+	await expect(canvas).toBeVisible();
+	await expect(dialog.locator('.pin-status')).toContainText('press Space to launch');
+
+	await canvas.click();
+	await expect(canvas).toBeFocused();
+	await page.keyboard.press('Space');
+	await expect(dialog.locator('.pin-status')).toHaveText('Playing');
+});
+
+test('opens the Game Station from the Run dialog', async ({ page }) => {
+	await openDesktop(page);
+
+	await page.getByRole('button', { name: 'Start' }).click();
+	await page.getByRole('menuitem', { name: 'Run...' }).click();
+	await page.getByLabel('Open:').fill('gamestation');
+	await page.getByRole('button', { name: 'OK' }).click();
+
+	await expect(page.getByRole('dialog', { name: 'Game Station' })).toBeVisible();
+});
+
+test.describe('mobile layout', () => {
+	test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+	test('removes the browser theme color and keeps Start submenus on screen', async ({ page }) => {
+		await openDesktop(page);
+
+		await expect(page.locator('meta[name="theme-color"]')).toHaveCount(0);
+
+		await page.getByRole('button', { name: 'Start' }).tap();
+		const programs = page.getByRole('menuitem', { name: 'Programs' });
+		await programs.tap();
+
+		const submenu = page.getByRole('menu', { name: 'Programs' });
+		await expect(submenu).toBeVisible();
+		await expect(programs).toHaveAttribute('aria-expanded', 'true');
+
+		const box = await submenu.boundingBox();
+		expect(box).not.toBeNull();
+		expect(box!.x).toBeGreaterThanOrEqual(0);
+		expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+
+		await programs.tap();
+		await expect(submenu).toHaveCount(0);
+		await expect(programs).toHaveAttribute('aria-expanded', 'false');
+	});
+
+	test('keeps explorer filters and contact layouts usable', async ({ page }) => {
+		await openDesktop(page, '/projects');
+
+		const sidebar = page.locator('.explorer-sidebar');
+		await expect(sidebar).toBeVisible();
+		await sidebar.getByRole('button', { name: /^Mobile/ }).tap();
+		await expect(page.getByRole('link', { name: 'SOBI' })).toBeVisible();
+
+		await page.goto('/contact');
+		await expect(page.locator('.contact-layout')).toHaveCSS('flex-direction', 'column');
+		await expect(page.locator('.contact-list')).toBeVisible();
+	});
+
+	test('keeps game boards scrollable and dialogs inside the viewport', async ({ page }) => {
+		await openDesktop(page);
+		await page.getByRole('button', { name: 'Start' }).tap();
+		await page.getByRole('menuitem', { name: 'Run...' }).tap();
+		await page.getByLabel('Open:').fill('gamestation');
+		await page.getByRole('button', { name: 'OK' }).tap();
+
+		const dialog = page.getByRole('dialog', { name: 'Game Station' });
+		await dialog.getByRole('button', { name: 'Minesweeper' }).click();
+		await dialog.getByRole('button', { name: 'Expert' }).tap();
+
+		const stage = dialog.locator('.game-stage');
+		const scrollable = await stage.evaluate((element) => element.scrollWidth > element.clientWidth);
+		expect(scrollable).toBe(true);
+
+		const box = await dialog.boundingBox();
+		expect(box).not.toBeNull();
+		expect(box!.x).toBeGreaterThanOrEqual(0);
+		expect(box!.y).toBeGreaterThanOrEqual(0);
+		expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+		expect(box!.y + box!.height).toBeLessThanOrEqual(844);
+	});
+});
+
+test.describe('small mobile layout', () => {
+	test.use({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true });
+
+	test('keeps the Start menu and address book inside a 320px viewport', async ({ page }) => {
+		await openDesktop(page);
+
+		await page.getByRole('button', { name: 'Start' }).tap();
+		const programs = page.getByRole('menuitem', { name: 'Programs' });
+		await programs.tap();
+
+		const submenu = page.getByRole('menu', { name: 'Programs' });
+		const submenuBox = await submenu.boundingBox();
+		expect(submenuBox).not.toBeNull();
+		expect(submenuBox!.x).toBeGreaterThanOrEqual(0);
+		expect(submenuBox!.y).toBeGreaterThanOrEqual(0);
+		expect(submenuBox!.x + submenuBox!.width).toBeLessThanOrEqual(320);
+		expect(submenuBox!.y + submenuBox!.height).toBeLessThanOrEqual(568);
+
+		await page.goto('/contact');
+		const listBox = await page.locator('.contact-list').boundingBox();
+		expect(listBox).not.toBeNull();
+		expect(listBox!.x).toBeGreaterThanOrEqual(0);
+		expect(listBox!.x + listBox!.width).toBeLessThanOrEqual(320);
+		await expect(page.locator('.contact-layout')).toHaveCSS('flex-direction', 'column');
+	});
+});

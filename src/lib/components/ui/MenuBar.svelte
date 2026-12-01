@@ -28,8 +28,8 @@
 				aria-haspopup="menu"
 				aria-expanded={open === menu.label}
 				onclick={() => (open = open === menu.label ? null : menu.label)}
-				onmouseenter={() => {
-					if (open) open = menu.label;
+				onpointerenter={(event) => {
+					if (event.pointerType === 'mouse' && open) open = menu.label;
 				}}
 			>
 				{menu.label}

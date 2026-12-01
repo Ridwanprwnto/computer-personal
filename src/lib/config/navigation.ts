@@ -2,7 +2,7 @@ import type { IconName } from '#lib/components/ui/icons';
 import { site } from '#lib/config/site';
 
 export type AppId =
-	'main' | 'computer' | 'recycle' | 'readme' | 'display' | 'find' | 'player' | 'error';
+	'main' | 'computer' | 'recycle' | 'readme' | 'display' | 'find' | 'player' | 'games' | 'error';
 
 export interface WindowMeta {
 	title: string;
@@ -18,6 +18,7 @@ export const appWindows: Record<Exclude<AppId, 'main'>, WindowMeta> = {
 	display: { title: 'Display Properties', icon: 'display', width: 430, height: 400 },
 	find: { title: 'Find: All Files', icon: 'find', width: 480, height: 330 },
 	player: { title: 'Media Player', icon: 'music', width: 560, height: 440 },
+	games: { title: 'Game Station', icon: 'gamepad', width: 680, height: 540 },
 	error: { title: 'Ridwan OS 95', icon: 'error', width: 430, height: 230 }
 };
 
@@ -92,9 +93,10 @@ export const desktopIcons = [
 	{ id: 'certifications', label: 'Certifications', icon: 'certificate', href: '/certifications' },
 	{ id: 'contact', label: 'Contact', icon: 'mail', href: '/contact' },
 	{ id: 'computer', label: 'My Computer', icon: 'computer', app: 'computer' },
-	{ id: 'recycle', label: 'Recycle Bin', icon: 'bin', app: 'recycle' },
 	{ id: 'readme', label: 'Read Me', icon: 'readme', app: 'readme' },
-	{ id: 'player', label: 'Music Player', icon: 'music', app: 'player' }
+	{ id: 'player', label: 'Music Player', icon: 'music', app: 'player' },
+	{ id: 'games', label: 'Game Station', icon: 'gamepad', app: 'games' },
+	{ id: 'recycle', label: 'Recycle Bin', icon: 'bin', app: 'recycle' }
 ] as const;
 
 export const startPrograms = [

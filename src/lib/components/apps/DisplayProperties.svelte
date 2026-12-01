@@ -60,19 +60,13 @@
 	</div>
 
 	<div style="padding: 8px 8px 0;">
-		<div
-			role="tablist"
-			aria-label="Display properties"
-			style="display: flex; gap: 2px; padding-left: 4px;"
-		>
+		<div class="display-tabs" role="tablist" aria-label="Display properties">
 			{#each tabs as item (item)}
 				<button
 					role="tab"
 					aria-selected={tab === item}
-					class="w95-button"
-					style="min-width: 86px; border-bottom-color: {tab === item
-						? 'var(--w95-face)'
-						: 'var(--w95-dark)'}; position: relative; top: 1px;"
+					class="w95-button display-tab"
+					style="border-bottom-color: {tab === item ? 'var(--w95-face)' : 'var(--w95-dark)'};"
 					onclick={() => (tab = item)}
 				>
 					{item}
@@ -80,7 +74,7 @@
 			{/each}
 		</div>
 
-		<div class="panel-face" style="padding: 12px; min-height: 230px;">
+		<div class="panel-face display-panel">
 			{#if tab === 'Background'}
 				<div style="display: flex; gap: 14px; flex-wrap: wrap;">
 					<div style="min-width: 150px; flex: 1;">

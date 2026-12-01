@@ -24,7 +24,9 @@
 		posts?: PostLink[];
 		onclose: () => void;
 		onnavigate: (href: string) => void;
-		onopenapp: (id: 'computer' | 'recycle' | 'readme' | 'display' | 'find' | 'player') => void;
+		onopenapp: (
+			id: 'computer' | 'recycle' | 'readme' | 'display' | 'find' | 'player' | 'games'
+		) => void;
 		onrun: () => void;
 		onshutdown: () => void;
 		onfind: () => void;
@@ -33,6 +35,7 @@
 	} = $props();
 
 	let submenu = $state<string | null>(null);
+	let lastPointerType: string | null = null;
 
 	function navigate(href: string) {
 		playSound('open');
@@ -40,14 +43,26 @@
 		onclose();
 	}
 
-	function openApp(id: 'computer' | 'recycle' | 'readme' | 'display' | 'find' | 'player') {
+	function openApp(
+		id: 'computer' | 'recycle' | 'readme' | 'display' | 'find' | 'player' | 'games'
+	) {
 		playSound('open');
 		onopenapp(id);
 		onclose();
 	}
 
 	function toggleSubmenu(name: string) {
-		submenu = submenu === name ? null : name;
+		if (submenu !== name) {
+			submenu = name;
+			return;
+		}
+
+		if (lastPointerType !== 'mouse') submenu = null;
+	}
+
+	function hoverSubmenu(name: string, event: PointerEvent) {
+		lastPointerType = event.pointerType;
+		if (event.pointerType === 'mouse') submenu = name;
 	}
 </script>
 
@@ -61,15 +76,16 @@
 				role="menuitem"
 				aria-haspopup="menu"
 				aria-expanded={submenu === 'programs'}
+				aria-controls="start-submenu-programs"
 				onclick={() => toggleSubmenu('programs')}
-				onmouseenter={() => (submenu = 'programs')}
+				onpointerenter={(event) => hoverSubmenu('programs', event)}
 			>
 				<PixelIcon name="folder" size={24} />
 				<span>Programs</span>
 				<span class="chevron" aria-hidden="true">▶</span>
 			</button>
 			{#if submenu === 'programs'}
-				<div class="start-submenu" role="menu" aria-label="Programs">
+				<div id="start-submenu-programs" class="start-submenu" role="menu" aria-label="Programs">
 					{#each startPrograms as program (program.href)}
 						<button class="start-item" role="menuitem" onclick={() => navigate(program.href)}>
 							<PixelIcon name={program.icon} size={16} />
@@ -81,13 +97,17 @@
 						<PixelIcon name="computer" size={16} />
 						<span>My Computer</span>
 					</button>
-					<button class="start-item" role="menuitem" onclick={() => openApp('recycle')}>
-						<PixelIcon name="bin" size={16} />
-						<span>Recycle Bin</span>
-					</button>
 					<button class="start-item" role="menuitem" onclick={() => openApp('player')}>
 						<PixelIcon name="music" size={16} />
 						<span>Music Player</span>
+					</button>
+					<button class="start-item" role="menuitem" onclick={() => openApp('games')}>
+						<PixelIcon name="gamepad" size={16} />
+						<span>Game Station</span>
+					</button>
+					<button class="start-item" role="menuitem" onclick={() => openApp('recycle')}>
+						<PixelIcon name="bin" size={16} />
+						<span>Recycle Bin</span>
 					</button>
 				</div>
 			{/if}
@@ -100,15 +120,16 @@
 				role="menuitem"
 				aria-haspopup="menu"
 				aria-expanded={submenu === 'documents'}
+				aria-controls="start-submenu-documents"
 				onclick={() => toggleSubmenu('documents')}
-				onmouseenter={() => (submenu = 'documents')}
+				onpointerenter={(event) => hoverSubmenu('documents', event)}
 			>
 				<PixelIcon name="document" size={24} />
 				<span>Documents</span>
 				<span class="chevron" aria-hidden="true">▶</span>
 			</button>
 			{#if submenu === 'documents'}
-				<div class="start-submenu" role="menu" aria-label="Documents">
+				<div id="start-submenu-documents" class="start-submenu" role="menu" aria-label="Documents">
 					{#if posts.length === 0}
 						<button class="start-item" role="menuitem" disabled>No documents</button>
 					{:else}
@@ -138,15 +159,16 @@
 				role="menuitem"
 				aria-haspopup="menu"
 				aria-expanded={submenu === 'settings'}
+				aria-controls="start-submenu-settings"
 				onclick={() => toggleSubmenu('settings')}
-				onmouseenter={() => (submenu = 'settings')}
+				onpointerenter={(event) => hoverSubmenu('settings', event)}
 			>
 				<PixelIcon name="settings" size={24} />
 				<span>Settings</span>
 				<span class="chevron" aria-hidden="true">▶</span>
 			</button>
 			{#if submenu === 'settings'}
-				<div class="start-submenu" role="menu" aria-label="Settings">
+				<div id="start-submenu-settings" class="start-submenu" role="menu" aria-label="Settings">
 					<button
 						class="start-item"
 						role="menuitem"
@@ -193,15 +215,16 @@
 				role="menuitem"
 				aria-haspopup="menu"
 				aria-expanded={submenu === 'find'}
+				aria-controls="start-submenu-find"
 				onclick={() => toggleSubmenu('find')}
-				onmouseenter={() => (submenu = 'find')}
+				onpointerenter={(event) => hoverSubmenu('find', event)}
 			>
 				<PixelIcon name="find" size={24} />
 				<span>Find</span>
 				<span class="chevron" aria-hidden="true">▶</span>
 			</button>
 			{#if submenu === 'find'}
-				<div class="start-submenu" role="menu" aria-label="Find">
+				<div id="start-submenu-find" class="start-submenu" role="menu" aria-label="Find">
 					<button
 						class="start-item"
 						role="menuitem"

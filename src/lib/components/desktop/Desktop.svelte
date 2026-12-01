@@ -191,6 +191,13 @@
 			case 'mediaplayer':
 				openApp('player');
 				break;
+			case 'games':
+			case 'game':
+			case 'arcade':
+			case 'station':
+			case 'gamestation':
+				openApp('games');
+				break;
 			case 'shutdown':
 				shutdownOpen = true;
 				break;

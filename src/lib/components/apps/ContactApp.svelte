@@ -41,8 +41,8 @@
 		</button>
 	</div>
 
-	<div style="display: flex; min-height: 0; flex: 1; gap: 3px; padding: 3px;">
-		<div class="panel-white" style="width: 210px; flex: 0 0 auto; overflow: auto;">
+	<div class="contact-layout">
+		<div class="panel-white contact-list">
 			<div style="padding: 4px 6px; border-bottom: 1px solid var(--w95-shadow); font-weight: 700;">
 				Contacts
 			</div>
@@ -68,11 +68,8 @@
 			{/each}
 		</div>
 
-		<div
-			class="panel-white"
-			style="display: flex; min-width: 0; flex: 1; flex-direction: column; padding: 14px; overflow: auto;"
-		>
-			<div style="display: flex; gap: 12px; align-items: flex-start;">
+		<div class="panel-white contact-detail">
+			<div class="contact-detail-header">
 				<div class="panel-face" style="padding: 8px;">
 					<PixelIcon name={contact.icon} size={48} />
 				</div>

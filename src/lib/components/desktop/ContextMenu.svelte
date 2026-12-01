@@ -20,6 +20,7 @@
 	} = $props();
 
 	let submenu = $state<string | null>(null);
+	let lastPointerType: string | null = null;
 
 	const left = $derived(
 		Math.max(4, Math.min(x, (typeof window !== 'undefined' ? window.innerWidth : 1024) - 210))
@@ -31,6 +32,20 @@
 	function run(action: () => void) {
 		action();
 		onclose();
+	}
+
+	function hoverSubmenu(name: string, event: PointerEvent) {
+		lastPointerType = event.pointerType;
+		if (event.pointerType === 'mouse') submenu = name;
+	}
+
+	function toggleSubmenu(name: string) {
+		if (submenu !== name) {
+			submenu = name;
+			return;
+		}
+
+		if (lastPointerType !== 'mouse') submenu = null;
 	}
 </script>
 
@@ -45,8 +60,8 @@
 			class="menu-entry"
 			role="menuitem"
 			aria-haspopup="menu"
-			onmouseenter={() => (submenu = 'arrange')}
-			onclick={() => (submenu = submenu === 'arrange' ? null : 'arrange')}
+			onpointerenter={(event) => hoverSubmenu('arrange', event)}
+			onclick={() => toggleSubmenu('arrange')}
 		>
 			<PixelIcon name="folder" size={16} />
 			<span>Arrange Icons</span>
@@ -85,8 +100,8 @@
 			class="menu-entry"
 			role="menuitem"
 			aria-haspopup="menu"
-			onmouseenter={() => (submenu = 'new')}
-			onclick={() => (submenu = submenu === 'new' ? null : 'new')}
+			onpointerenter={(event) => hoverSubmenu('new', event)}
+			onclick={() => toggleSubmenu('new')}
 		>
 			<PixelIcon name="document" size={16} />
 			<span>New</span>

@@ -178,6 +178,29 @@ const icons = {
 		<rect x="5" y="6" width="6" height="1" fill="#000"/>
 		<rect x="5" y="8" width="6" height="1" fill="#000"/>
 		<rect x="5" y="10" width="4" height="1" fill="#000"/>
+	`,
+	gamepad: `
+		<rect x="1" y="4" width="14" height="8" fill="#c0c0c0" stroke="#000"/>
+		<rect x="3" y="7" width="5" height="1" fill="#000"/>
+		<rect x="5" y="5" width="1" height="5" fill="#000"/>
+		<circle cx="11" cy="7" r="1.2" fill="#d00000" stroke="#000"/>
+		<circle cx="13" cy="9" r="1.2" fill="#00a800" stroke="#000"/>
+	`,
+	cards: `
+		<rect x="1" y="4" width="8" height="11" fill="#dfdfdf" stroke="#000"/>
+		<rect x="6" y="1" width="8" height="11" fill="#fff" stroke="#000"/>
+		<path d="M10 3l2.5 2.5L10 8 7.5 5.5z" fill="#d00000" stroke="#000"/>
+		<rect x="8" y="9" width="4" height="1" fill="#000080"/>
+	`,
+	pinball: `
+		<circle cx="11" cy="4" r="2.5" fill="#c0c0c0" stroke="#000"/>
+		<path d="M2 14l8-5 2 4-7 3z" fill="#808080" stroke="#000"/>
+		<path d="M2 3h4M2 5h3" stroke="#000080"/>
+	`,
+	mine: `
+		<circle cx="8" cy="8" r="4" fill="#000"/>
+		<path d="M8 2v3M8 11v3M2 8h3M11 8h3M4 4l2 2M12 12l-2-2M12 4l-2 2M4 12l2-2" stroke="#000" stroke-width="1.5"/>
+		<rect x="7" y="6" width="2" height="2" fill="#fff"/>
 	`
 } as const;
 

@@ -20,7 +20,8 @@
 		"test:e2e": "playwright install && playwright test"
 	},
 	"dependencies": {
-		"marked": "^18.3.0"
+		"marked": "^18.3.0",
+		"matter-js": "^0.20.0"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
@@ -31,6 +32,7 @@
 		"@tailwindcss/forms": "^0.5.11",
 		"@tailwindcss/typography": "^0.5.20",
 		"@tailwindcss/vite": "^4.3.5",
+		"@types/matter-js": "^0.20.2",
 		"@types/node": "^22",
 		"@vitest/browser-playwright": "^5.1.0",
 		"eslint": "^10.15.0",
