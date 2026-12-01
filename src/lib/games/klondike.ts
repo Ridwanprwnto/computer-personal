@@ -19,6 +19,8 @@ export interface KlondikeState {
 	moves: number;
 	flips: number;
 	recycles: number;
+	/** Number of undos used in this deal; affects the final score. */
+	undos: number;
 }
 
 export interface MoveSource {
@@ -32,6 +34,14 @@ export interface MoveTarget {
 	pile: 'foundation' | 'tableau';
 	col: number;
 }
+
+export interface Hint {
+	source: MoveSource;
+	target: MoveTarget;
+	label: string;
+}
+
+export const UNDO_PENALTY = 5;
 
 export const RANKS: readonly Rank[] = [
 	'A',
@@ -75,11 +85,32 @@ export function cloneState(state: KlondikeState): KlondikeState {
 		tableau: state.tableau.map(clonePile),
 		moves: state.moves,
 		flips: state.flips,
-		recycles: state.recycles
+		recycles: state.recycles,
+		undos: state.undos
 	};
 }
 
-/** Standard draw-1 Klondike deal. Pass a seeded RNG for deterministic tests. */
+/** Deterministic 0..1 generator for reproducible deals. */
+export function createSeededRng(seed: number): () => number {
+	let value = seed >>> 0;
+	return () => {
+		value = (value + 0x6d2b79f5) >>> 0;
+		let t = value;
+		t = Math.imul(t ^ (t >>> 15), t | 1);
+		t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+	};
+}
+
+export function createRandomSeed(): number {
+	return (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
+}
+
+export function createDealFromSeed(seed: number): KlondikeState {
+	return createDeal(createSeededRng(seed));
+}
+
+/** Standard Klondike deal. Pass a seeded RNG for deterministic tests. */
 export function createDeal(shuffle: () => number = Math.random): KlondikeState {
 	const cards: Card[] = [];
 	for (const suit of SUITS) {
@@ -111,7 +142,8 @@ export function createDeal(shuffle: () => number = Math.random): KlondikeState {
 		tableau,
 		moves: 0,
 		flips: 0,
-		recycles: 0
+		recycles: 0,
+		undos: 0
 	};
 }
 
@@ -145,8 +177,9 @@ export function canSelectRun(pile: Pile, index: number): boolean {
 	return true;
 }
 
-export function drawStock(state: KlondikeState): KlondikeState {
+export function drawStock(state: KlondikeState, drawCount = 1): KlondikeState {
 	const next = cloneState(state);
+	const count = Math.max(1, Math.floor(drawCount));
 
 	if (next.stock.length === 0) {
 		if (next.waste.length === 0) return state;
@@ -157,10 +190,12 @@ export function drawStock(state: KlondikeState): KlondikeState {
 		next.waste = [];
 		next.recycles += 1;
 	} else {
-		const card = next.stock.pop();
-		if (!card) return state;
-		card.faceUp = true;
-		next.waste.push(card);
+		for (let i = 0; i < count && next.stock.length > 0; i++) {
+			const card = next.stock.pop();
+			if (!card) break;
+			card.faceUp = true;
+			next.waste.push(card);
+		}
 	}
 
 	next.moves += 1;
@@ -251,6 +286,81 @@ export function autoFoundation(
 	return { state, ok: false };
 }
 
+function describeCard(card: Card): string {
+	return `${card.rank} of ${card.suit}`;
+}
+
+/** Suggests useful legal moves, ordered from safest to most situational. */
+export function findHints(state: KlondikeState): Hint[] {
+	const seen = new Set<string>();
+	const foundationHints: Hint[] = [];
+	const exposingHints: Hint[] = [];
+	const wasteHints: Hint[] = [];
+	const otherHints: Hint[] = [];
+
+	function add(bucket: Hint[], source: MoveSource, target: MoveTarget, label: string) {
+		const key = `${source.pile}:${source.col}:${source.index}>${target.pile}:${target.col}`;
+		if (seen.has(key)) return;
+		seen.add(key);
+		bucket.push({ source: { ...source }, target: { ...target }, label });
+	}
+
+	const wasteSource: MoveSource = { pile: 'waste', col: 0, index: -1 };
+	const singleSources: MoveSource[] = [];
+	if (state.waste.length > 0) singleSources.push(wasteSource);
+	state.tableau.forEach((pile, col) => {
+		const index = pile.length - 1;
+		if (index >= 0 && pile[index].faceUp) singleSources.push({ pile: 'tableau', col, index });
+	});
+
+	for (const source of singleSources) {
+		const card = takeCards(state, source)[0];
+		if (!card) continue;
+		for (let col = 0; col < state.foundations.length; col++) {
+			const target: MoveTarget = { pile: 'foundation', col };
+			if (canDrop(state, source, target)) {
+				add(foundationHints, source, target, `Move ${describeCard(card)} to foundation`);
+			}
+		}
+	}
+
+	state.tableau.forEach((pile, sourceCol) => {
+		pile.forEach((card, index) => {
+			if (!card.faceUp || !canSelectRun(pile, index)) return;
+			const exposes = index > 0 && !pile[index - 1].faceUp;
+			for (let targetCol = 0; targetCol < state.tableau.length; targetCol++) {
+				if (targetCol === sourceCol) continue;
+				const targetPile = state.tableau[targetCol];
+				if (!targetPile) continue;
+				const target: MoveTarget = { pile: 'tableau', col: targetCol };
+				const source: MoveSource = { pile: 'tableau', col: sourceCol, index };
+				if (!canDrop(state, source, target)) continue;
+				const empty = targetPile.length === 0;
+				if (empty && !exposes) continue;
+				const label = empty
+					? `Move ${describeCard(card)} to empty column ${targetCol + 1}`
+					: `Move ${describeCard(card)} to column ${targetCol + 1}`;
+				add(exposes ? exposingHints : otherHints, source, target, label);
+			}
+		});
+	});
+
+	const wasteTop = state.waste[state.waste.length - 1];
+	if (wasteTop) {
+		for (let col = 0; col < state.tableau.length; col++) {
+			const target: MoveTarget = { pile: 'tableau', col };
+			if (!canDrop(state, wasteSource, target)) continue;
+			const empty = state.tableau[col].length === 0;
+			const label = empty
+				? `Move ${describeCard(wasteTop)} to empty column ${col + 1}`
+				: `Move ${describeCard(wasteTop)} to column ${col + 1}`;
+			add(wasteHints, wasteSource, target, label);
+		}
+	}
+
+	return [...foundationHints, ...exposingHints, ...wasteHints, ...otherHints].slice(0, 8);
+}
+
 /**
  * Repeatedly sends exposed cards to a foundation. Used by the "Auto finish"
  * button once the tableau is fully face-up.
@@ -299,7 +409,10 @@ export function isWon(state: KlondikeState): boolean {
 	return foundationTotal(state) === 52;
 }
 
-/** Foundation cards +10, face-up flips +5, stock recycles −2 (never below zero). */
+/** Foundation cards +10, flips +5, recycles −2, undos −5 (never below zero). */
 export function computeScore(state: KlondikeState): number {
-	return Math.max(0, foundationTotal(state) * 10 + state.flips * 5 - state.recycles * 2);
+	return Math.max(
+		0,
+		foundationTotal(state) * 10 + state.flips * 5 - state.recycles * 2 - state.undos * UNDO_PENALTY
+	);
 }

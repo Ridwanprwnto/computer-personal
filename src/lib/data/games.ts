@@ -8,6 +8,7 @@ export type ScoreKey =
 	| 'minesweeper:intermediate'
 	| 'minesweeper:expert'
 	| 'solitaire:draw1'
+	| 'solitaire:draw3'
 	| 'pinball:classic';
 
 export interface GameVariant {
@@ -51,10 +52,14 @@ export const games: GameMeta[] = [
 		title: 'Solitaire',
 		icon: 'cards',
 		description: 'Classic Klondike. Move all 52 cards to the four foundations.',
-		controls: 'Click or drag cards. Double-click a card to send it to a foundation.',
+		controls:
+			'Click or drag cards. Double-click a card to send it to a foundation. Use Hint for a suggested move; choose Draw 1 or Draw 3. Undos reduce the final score.',
 		scoreLabel: 'Best score',
 		scoreMode: 'high',
-		variants: [{ id: 'draw1', label: 'Draw 1', scoreKey: 'solitaire:draw1' }]
+		variants: [
+			{ id: 'draw1', label: 'Draw 1', scoreKey: 'solitaire:draw1' },
+			{ id: 'draw3', label: 'Draw 3', scoreKey: 'solitaire:draw3' }
+		]
 	},
 	{
 		id: 'pinball',

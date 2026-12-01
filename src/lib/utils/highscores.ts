@@ -28,6 +28,7 @@ const SCORE_KEYS = new Set<ScoreKey>([
 	'minesweeper:intermediate',
 	'minesweeper:expert',
 	'solitaire:draw1',
+	'solitaire:draw3',
 	'pinball:classic'
 ]);
 

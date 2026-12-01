@@ -10,11 +10,14 @@ import {
 	canSelectRun,
 	computeScore,
 	createDeal,
+	createDealFromSeed,
 	drawStock,
+	findHints,
 	foundationTotal,
 	isWon,
 	isRed,
 	RANKS,
+	UNDO_PENALTY,
 	type Card,
 	type KlondikeState
 } from './klondike';
@@ -128,7 +131,8 @@ describe('klondike', () => {
 			tableau: [[], [], [], [], [], [], []],
 			moves: 0,
 			flips: 0,
-			recycles: 0
+			recycles: 0,
+			undos: 0
 		};
 
 		expect(drawStock(state)).toBe(state);
@@ -289,7 +293,8 @@ describe('klondike', () => {
 				]
 			],
 			flips: 2,
-			recycles: 1
+			recycles: 1,
+			undos: 0
 		};
 
 		expect(isWon(won)).toBe(true);
@@ -319,7 +324,8 @@ describe('klondike', () => {
 			tableau: [pile, [], [], [], [], [], []],
 			moves: 0,
 			flips: 0,
-			recycles: 0
+			recycles: 0,
+			undos: 0
 		};
 
 		expect(canAutoComplete(state)).toBe(true);
@@ -334,5 +340,104 @@ describe('klondike', () => {
 		const deal = createDeal(seededRng(1));
 
 		expect(canAutoComplete(deal)).toBe(false);
+	});
+
+	it('draws three cards in draw-3 mode and recycles without drawing immediately', () => {
+		let state = createDeal(seededRng(7));
+		state = drawStock(state, 3);
+
+		expect(state.stock).toHaveLength(21);
+		expect(state.waste).toHaveLength(3);
+		expect(state.moves).toBe(1);
+
+		while (state.stock.length > 0) state = drawStock(state, 3);
+		expect(state.stock).toHaveLength(0);
+		expect(state.waste).toHaveLength(24);
+
+		const recycled = drawStock(state, 3);
+		expect(recycled.stock).toHaveLength(24);
+		expect(recycled.waste).toHaveLength(0);
+		expect(recycled.recycles).toBe(1);
+	});
+
+	it('creates reproducible deals from a seed', () => {
+		expect(createDealFromSeed(12345)).toEqual(createDealFromSeed(12345));
+		expect(createDealFromSeed(12345)).not.toEqual(createDealFromSeed(54321));
+	});
+
+	it('suggests foundation moves first', () => {
+		const state: KlondikeState = {
+			stock: [],
+			waste: [card('spades', 'A')],
+			foundations: [[], [], [], []],
+			tableau: [[], [], [], [], [], [], []],
+			moves: 0,
+			flips: 0,
+			recycles: 0,
+			undos: 0
+		};
+
+		const hints = findHints(state);
+		expect(hints[0]).toMatchObject({
+			source: { pile: 'waste', col: 0, index: -1 },
+			target: { pile: 'foundation', col: 0 }
+		});
+		expect(hints[0].label).toContain('A of spades');
+	});
+
+	it('prefers tableau moves that expose a face-down card', () => {
+		const state: KlondikeState = {
+			stock: [],
+			waste: [],
+			foundations: [[], [], [], []],
+			tableau: [
+				[card('spades', 'K', false), card('hearts', 'Q')],
+				[card('clubs', 'K')],
+				[],
+				[],
+				[],
+				[],
+				[]
+			],
+			moves: 0,
+			flips: 0,
+			recycles: 0,
+			undos: 0
+		};
+
+		const hints = findHints(state);
+		expect(hints[0]).toMatchObject({
+			source: { pile: 'tableau', col: 0, index: 1 },
+			target: { pile: 'tableau', col: 1 }
+		});
+	});
+
+	it('reports no hints when no legal card move exists', () => {
+		const state: KlondikeState = {
+			stock: [],
+			waste: [],
+			foundations: [[], [], [], []],
+			tableau: [[card('spades', 'K')], [], [], [], [], [], []],
+			moves: 0,
+			flips: 0,
+			recycles: 0,
+			undos: 0
+		};
+
+		expect(findHints(state)).toEqual([]);
+	});
+
+	it('penalises undo use when computing the score', () => {
+		const state = createDeal(seededRng(1));
+		const scored: KlondikeState = {
+			...state,
+			foundations: [[card('spades', 'A')], [], [], []],
+			flips: 2,
+			recycles: 1,
+			undos: 2
+		};
+
+		expect(computeScore(scored)).toBe(10 + 10 - 2 - 2 * UNDO_PENALTY);
+		expect(computeScore({ ...scored, undos: 100 })).toBe(0);
 	});
 });

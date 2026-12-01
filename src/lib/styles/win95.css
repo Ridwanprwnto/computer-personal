@@ -1833,6 +1833,22 @@ a {
 	margin-left: auto;
 }
 
+.sol-stat.penalty {
+	color: #d00000;
+	font-weight: 700;
+}
+
+.sol-hint {
+	flex: 0 0 auto;
+	min-height: 18px;
+	margin: 0;
+	padding: 2px 6px;
+	background: #ffffe1;
+	border: 1px solid var(--w95-shadow);
+	font-size: 11px;
+	color: var(--w95-dark);
+}
+
 .sol-board {
 	display: flex;
 	flex: 1;
@@ -1938,6 +1954,31 @@ a {
 	z-index: 10;
 	outline: 2px solid #000080;
 	outline-offset: -1px;
+}
+
+.sol-card.hint {
+	z-index: 11;
+	outline: 2px solid #d00000;
+	outline-offset: -2px;
+	animation: sol-hint-blink 0.7s steps(2, end) infinite;
+}
+
+.pile.hint,
+.pile-col.hint {
+	outline: 2px dashed #d00000;
+	outline-offset: -2px;
+}
+
+@keyframes sol-hint-blink {
+	50% {
+		outline-color: #f0c000;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.sol-card.hint {
+		animation: none;
+	}
 }
 
 .sol-corner {
@@ -2303,6 +2344,11 @@ a {
 
 	.sol-stat {
 		font-size: 10px;
+	}
+
+	.sol-hint {
+		font-size: 10px;
+		min-height: 16px;
 	}
 }
 

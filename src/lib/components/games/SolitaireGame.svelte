@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
 	import { desktop } from '#lib/stores/desktop.svelte';
+	import { playSound } from '#lib/utils/sounds';
 	import {
 		applyMove,
 		autoComplete,
@@ -8,19 +9,27 @@
 		canAutoComplete,
 		canDrop,
 		canSelectRun,
+		cloneState,
 		computeScore,
-		createDeal,
+		createDealFromSeed,
+		createRandomSeed,
 		drawStock,
+		findHints,
 		isRed,
 		isWon,
+		UNDO_PENALTY,
 		type Card,
+		type Hint,
 		type KlondikeState,
 		type MoveSource,
 		type MoveTarget
 	} from '#lib/games/klondike';
 
-	let { onrecord, paused = false }: { onrecord?: (value: number) => void; paused?: boolean } =
-		$props();
+	let {
+		onrecord,
+		paused = false,
+		variant = 'draw1'
+	}: { onrecord?: (value: number) => void; paused?: boolean; variant?: string } = $props();
 
 	const SUIT_GLYPH: Record<Card['suit'], string> = {
 		spades: '♠︎',
@@ -29,7 +38,9 @@
 		clubs: '♣︎'
 	};
 
-	let game = $state<KlondikeState>(createDeal());
+	const initialSeed = createRandomSeed();
+	let dealSeed = $state(initialSeed);
+	let game = $state<KlondikeState>(createDealFromSeed(initialSeed));
 	let history = $state<KlondikeState[]>([]);
 	let selection = $state<MoveSource | null>(null);
 	let drag = $state<{ source: MoveSource; cards: Card[]; x: number; y: number } | null>(null);
@@ -37,6 +48,11 @@
 	let suppressClick = false;
 	let tabVisible = $state(true);
 	let seconds = $state(0);
+	let hint = $state<Hint | null>(null);
+	let hintMessage = $state('');
+	let announcement = $state('');
+	let hintList: Hint[] | null = null;
+	let hintIndex = 0;
 
 	let accumulated = 0;
 	let runningSince: number | null = null;
@@ -49,6 +65,7 @@
 	const wasteTop = $derived(game.waste[game.waste.length - 1] ?? null);
 	const canUndo = $derived(history.length > 0);
 	const autoFinishAvailable = $derived(canAutoComplete(game));
+	const drawCount = $derived(variant === 'draw3' ? 3 : 1);
 	const timeLabel = $derived(
 		`${Math.floor(seconds / 60)
 			.toString()
@@ -96,37 +113,91 @@
 
 	onDestroy(stopTimer);
 
-	function newGame() {
+	function startDeal(seed: number) {
 		stopTimer();
 		accumulated = 0;
 		seconds = 0;
-		game = createDeal();
+		dealSeed = seed;
+		game = createDealFromSeed(seed);
 		history = [];
 		selection = null;
 		drag = null;
 		pointerStart = null;
+		announcement = '';
+		clearHint();
 		startTimer();
 	}
 
-	function undo() {
-		if (paused) return;
-		const previous = history.pop();
-		if (!previous) return;
-		game = previous;
-		selection = null;
+	function newGame() {
+		startDeal(createRandomSeed());
 	}
 
-	function commit(next: KlondikeState, ok: boolean): boolean {
+	function restartDeal() {
+		startDeal(dealSeed);
+	}
+
+	function undo() {
+		if (paused || won) return;
+		const previous = history.pop();
+		if (!previous) return;
+		const restored = cloneState(previous);
+		restored.undos = previous.undos + 1;
+		game = restored;
+		selection = null;
+		drag = null;
+		pointerStart = null;
+		clearHint();
+		playSound('click');
+		announcement = `Undid last move. Undo penalty is now ${game.undos * UNDO_PENALTY}.`;
+	}
+
+	function commit(next: KlondikeState, ok: boolean, label?: string): boolean {
 		if (!ok || next === game) return false;
 		history.push(game);
 		if (history.length > 500) history.shift();
 		game = next;
 		selection = null;
+		clearHint();
 		if (isWon(next)) {
 			stopTimer();
+			playSound('win');
+			announcement = `You win. Final score ${computeScore(next)}.`;
 			onrecord?.(computeScore(next));
+		} else {
+			playSound('card');
+			if (label) announcement = label;
 		}
 		return true;
+	}
+
+	function clearHint() {
+		hint = null;
+		hintList = null;
+		hintIndex = 0;
+		hintMessage = '';
+	}
+
+	function showHint() {
+		if (paused || won) return;
+		selection = null;
+		if (!hintList) {
+			hintList = findHints(game);
+			hintIndex = 0;
+		}
+		if (hintList.length === 0) {
+			hint = null;
+			hintMessage = 'No moves available — draw from the stock or recycle the waste.';
+			return;
+		}
+		hint = hintList[hintIndex % hintList.length];
+		hintIndex += 1;
+		hintMessage = '';
+		playSound('click');
+	}
+
+	function isHintSource(col: number, index: number): boolean {
+		if (!hint || hint.source.pile !== 'tableau' || hint.source.col !== col) return false;
+		return index >= hint.source.index;
 	}
 
 	function sameSource(a: MoveSource | null, b: MoveSource): boolean {
@@ -135,8 +206,15 @@
 
 	function tryDrop(target: MoveTarget): boolean {
 		if (!selection) return false;
-		const result = applyMove(game, selection, target);
-		return commit(result.state, result.ok);
+		const source = selection;
+		const card = sourceCard(game, source);
+		const result = applyMove(game, source, target);
+		if (!result.ok) return false;
+		const where = target.pile === 'foundation' ? 'foundation' : `column ${target.col + 1}`;
+		const label = card
+			? `Moved ${card.rank} of ${card.suit} to ${where}.`
+			: `Moved card to ${where}.`;
+		return commit(result.state, true, label);
 	}
 
 	function handleStockClick() {
@@ -147,9 +225,16 @@
 		if (paused || won) return;
 		if (selection) {
 			selection = null;
+			clearHint();
 			return;
 		}
-		commit(drawStock(game), true);
+		const recycled = game.stock.length === 0 && game.waste.length > 0;
+		const drawn = Math.min(drawCount, game.stock.length);
+		commit(
+			drawStock(game, drawCount),
+			true,
+			recycled ? 'Recycled the waste.' : `Drew ${drawn} card${drawn === 1 ? '' : 's'}.`
+		);
 	}
 
 	function handleWasteClick() {
@@ -303,6 +388,15 @@
 	function isCardSelected(col: number, index: number): boolean {
 		return selection?.pile === 'tableau' && selection.col === col && selection.index === index;
 	}
+
+	function sourceCard(state: KlondikeState, source: MoveSource): Card | null {
+		if (source.pile === 'waste') return state.waste[state.waste.length - 1] ?? null;
+		if (source.pile === 'foundation') {
+			const pile = state.foundations[source.col] ?? [];
+			return pile[pile.length - 1] ?? null;
+		}
+		return state.tableau[source.col]?.[source.index] ?? null;
+	}
 </script>
 
 <svelte:window
@@ -311,10 +405,14 @@
 	onpointercancel={handlePointerCancel}
 />
 
-<div class="solitaire">
+<div class="solitaire" data-deal={dealSeed} data-undos={game.undos}>
 	<div class="sol-toolbar">
 		<button class="w95-button" onclick={newGame}>New Game</button>
-		<button class="w95-button" onclick={undo} disabled={!canUndo || paused}>Undo</button>
+		<button class="w95-button" onclick={restartDeal} disabled={paused || won}>
+			Restart Deal
+		</button>
+		<button class="w95-button" onclick={undo} disabled={!canUndo || paused || won}>Undo</button>
+		<button class="w95-button" onclick={showHint} disabled={paused || won}>Hint</button>
 		<button
 			class="w95-button"
 			onclick={autoFinish}
@@ -329,7 +427,11 @@
 		<span class="sol-stat">
 			Foundations: {game.foundations.reduce((n, pile) => n + pile.length, 0)}/52
 		</span>
+		<span class="sol-stat" class:penalty={game.undos > 0}>Undo: {game.undos}</span>
 	</div>
+
+	<p class="sol-hint" aria-live="polite">{hint ? `Hint: ${hint.label}` : hintMessage}</p>
+	<div class="sr-only" aria-live="polite">{announcement}</div>
 
 	<div class="sol-board">
 		<div class="sol-top">
@@ -345,7 +447,13 @@
 				{/if}
 			</button>
 
-			<button class="pile waste" onclick={handleWasteClick} aria-label="Waste pile">
+			<button
+				class="pile waste"
+				class:hint={hint?.source.pile === 'waste'}
+				onclick={handleWasteClick}
+				aria-label="Waste pile"
+				aria-pressed={selection?.pile === 'waste'}
+			>
 				{#if wasteTop}
 					<span
 						class="sol-card static"
@@ -364,9 +472,11 @@
 				<button
 					class="pile foundation"
 					class:highlight={!!selection && canDrop(game, selection, { pile: 'foundation', col })}
+					class:hint={hint?.target.pile === 'foundation' && hint.target.col === col}
 					data-drop-foundation={col}
 					onclick={() => handleFoundationClick(col)}
 					aria-label="Foundation {col + 1}, {pile.length} cards"
+					aria-pressed={selection?.pile === 'foundation' && selection.col === col}
 				>
 					{#if pile.length > 0}
 						{@const top = pile[pile.length - 1]}
@@ -388,6 +498,7 @@
 				<div
 					class="pile-col"
 					class:highlight={!!selection && canDrop(game, selection, { pile: 'tableau', col })}
+					class:hint={hint?.target.pile === 'tableau' && hint.target.col === col}
 					data-drop-tableau={col}
 					style="height: {columnHeight(pile)}px"
 					onclick={() => handleColClick(col)}
@@ -398,6 +509,7 @@
 							class="sol-card"
 							class:face-down={!card.faceUp}
 							class:selected={isCardSelected(col, index)}
+							class:hint={isHintSource(col, index)}
 							class:red={card.faceUp && isRed(card.suit)}
 							style="top: {cardOffset(pile, index)}px"
 							onclick={(event) => handleCardClick(event, { pile: 'tableau', col, index }, card)}
@@ -406,6 +518,7 @@
 							onpointerdown={(event) =>
 								handleCardPointerDown(event, { pile: 'tableau', col, index }, card)}
 							aria-label={card.faceUp ? `${card.rank} of ${card.suit}` : 'Face-down card'}
+							aria-pressed={isCardSelected(col, index)}
 						>
 							{#if card.faceUp}
 								<span class="sol-corner">{card.rank}<br />{SUIT_GLYPH[card.suit]}</span>
@@ -421,7 +534,10 @@
 	{#if won}
 		<div class="sol-win" role="dialog" aria-label="You win">
 			<p class="sol-win-title">You win!</p>
-			<p class="sol-win-score">Score: {score} · Time: {timeLabel}</p>
+			<p class="sol-win-score">
+				Score: {score} · Time: {timeLabel}{#if game.undos > 0}
+					· {game.undos} undo{game.undos === 1 ? '' : 's'}{/if}
+			</p>
 			<button class="w95-button" onclick={newGame}>New Game</button>
 		</div>
 	{/if}

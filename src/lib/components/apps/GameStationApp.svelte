@@ -176,7 +176,7 @@
 						{paused}
 					/>
 				{:else if currentGame.id === 'solitaire'}
-					<SolitaireGame onrecord={handleRecord} {paused} />
+					<SolitaireGame variant={currentVariant.id} onrecord={handleRecord} {paused} />
 				{:else if currentGame.id === 'pinball'}
 					<PinballGame onrecord={handleRecord} {paused} />
 				{/if}

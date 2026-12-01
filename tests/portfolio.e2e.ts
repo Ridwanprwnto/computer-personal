@@ -181,6 +181,35 @@ test('deals a Solitaire table from the Game Station', async ({ page }) => {
 	await expect(dialog.getByRole('button', { name: 'Stock, 23 cards' })).toBeVisible();
 });
 
+test('supports draw 3, hints, restart deal, and undo penalties', async ({ page }) => {
+	await openDesktop(page);
+	await page.getByRole('button', { name: 'Open Game Station' }).dblclick();
+
+	const dialog = page.getByRole('dialog', { name: 'Game Station' });
+	await dialog.getByRole('button', { name: 'Solitaire' }).dblclick();
+	await dialog.getByLabel('Game mode').selectOption('draw3');
+
+	const board = dialog.locator('.solitaire');
+	await expect(dialog.getByRole('button', { name: 'Stock, 24 cards' })).toBeVisible();
+	await dialog.getByRole('button', { name: 'Stock, 24 cards' }).click();
+	await expect(dialog.getByRole('button', { name: 'Stock, 21 cards' })).toBeVisible();
+
+	await dialog.getByRole('button', { name: 'Hint' }).click();
+	await expect(dialog.locator('.sol-hint')).not.toHaveText('');
+
+	const deal = await board.getAttribute('data-deal');
+	expect(deal).not.toBeNull();
+	await dialog.getByRole('button', { name: 'Restart Deal' }).click();
+	expect(await board.getAttribute('data-deal')).toBe(deal);
+	await expect(dialog.getByRole('button', { name: 'Stock, 24 cards' })).toBeVisible();
+	await expect(dialog.locator('.sol-stat').filter({ hasText: 'Undo:' })).toHaveText('Undo: 0');
+
+	await dialog.getByRole('button', { name: 'Stock, 24 cards' }).click();
+	await dialog.getByRole('button', { name: 'Undo', exact: true }).click();
+	await expect(dialog.getByRole('button', { name: 'Stock, 24 cards' })).toBeVisible();
+	await expect(dialog.locator('.sol-stat').filter({ hasText: 'Undo:' })).toHaveText('Undo: 1');
+});
+
 test('launches the pinball table with the keyboard', async ({ page }) => {
 	await openDesktop(page);
 	await page.getByRole('button', { name: 'Open Game Station' }).dblclick();

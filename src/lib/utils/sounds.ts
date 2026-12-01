@@ -15,7 +15,9 @@ type SoundName =
 	| 'sling'
 	| 'target'
 	| 'drain'
-	| 'bonus';
+	| 'bonus'
+	| 'card'
+	| 'win';
 
 type WebkitWindow = Window & { webkitAudioContext?: typeof AudioContext };
 
@@ -118,6 +120,14 @@ export function playSound(name: SoundName) {
 			case 'bonus':
 				[659.25, 783.99, 1046.5].forEach((freq, index) => {
 					tone(freq, index * 0.07, 0.12, 'square', 0.02);
+				});
+				break;
+			case 'card':
+				tone(740, 0, 0.03, 'triangle', 0.02);
+				break;
+			case 'win':
+				[523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((freq, index) => {
+					tone(freq, index * 0.09, 0.2, 'triangle', 0.03);
 				});
 				break;
 		}
