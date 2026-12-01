@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
 	BALL_RADIUS,
 	BUMPERS,
+	DROP_TARGETS,
 	LAUNCH_VELOCITY,
 	LEFT_FLIPPER,
 	RIGHT_FLIPPER,
+	SLINGSHOTS,
 	SPAWN_POINT,
 	SLOPES,
 	TABLE_HEIGHT,
@@ -40,6 +42,51 @@ describe('pinball-table', () => {
 			expect(bumper.y - bumper.radius).toBeGreaterThan(8);
 			expect(bumper.y + bumper.radius).toBeLessThan(TABLE_HEIGHT);
 		}
+	});
+
+	it('arranges the bumpers as a symmetric triangle with room for the ball', () => {
+		const [top, left, right] = [...BUMPERS].sort((a, b) => a.y - b.y);
+
+		expect(left.y).toBe(right.y);
+		expect(left.x + right.x).toBeCloseTo(top.x * 2, 6);
+		for (let i = 0; i < BUMPERS.length; i++) {
+			for (let j = i + 1; j < BUMPERS.length; j++) {
+				const distance = Math.hypot(BUMPERS[i].x - BUMPERS[j].x, BUMPERS[i].y - BUMPERS[j].y);
+				expect(distance).toBeGreaterThan(BUMPERS[i].radius + BUMPERS[j].radius + BALL_RADIUS * 2);
+			}
+		}
+	});
+
+	it('keeps the drop target bank inside the playfield and evenly spaced', () => {
+		const leftEdge = WALLS[1].x + WALLS[1].w;
+		const rightEdge = WALLS[3].x;
+
+		expect(DROP_TARGETS).toHaveLength(3);
+		DROP_TARGETS.forEach((target, index) => {
+			expect(target.x).toBeGreaterThan(leftEdge);
+			expect(target.x + target.w).toBeLessThan(rightEdge);
+			expect(target.y).toBeGreaterThan(150);
+			expect(target.y + target.h).toBeLessThan(TABLE_HEIGHT);
+			if (index > 0) {
+				const previous = DROP_TARGETS[index - 1];
+				expect(target.x - (previous.x + previous.w)).toBe(8);
+			}
+		});
+	});
+
+	it('keeps both slingshots inside the playfield above the flippers', () => {
+		const leftEdge = WALLS[1].x + WALLS[1].w;
+		const rightEdge = WALLS[3].x;
+
+		expect(SLINGSHOTS).toHaveLength(2);
+		SLINGSHOTS.forEach((slingshot) => {
+			expect(slingshot.x1).toBeGreaterThan(leftEdge);
+			expect(slingshot.x2).toBeGreaterThan(leftEdge);
+			expect(slingshot.x1).toBeLessThan(rightEdge);
+			expect(slingshot.x2).toBeLessThan(rightEdge);
+			expect(slingshot.y1).toBeLessThan(LEFT_FLIPPER.pivot.y);
+			expect(slingshot.y2).toBeLessThan(LEFT_FLIPPER.pivot.y);
+		});
 	});
 
 	it('leaves a drain gap wider than the ball between the resting flippers', () => {

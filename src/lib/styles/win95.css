@@ -25,11 +25,12 @@ html,
 body {
 	height: 100%;
 	margin: 0;
+	background: var(--w95-face);
 }
 
 body {
 	overflow: hidden;
-	background: var(--w95-desktop);
+	background: var(--w95-face);
 	color: var(--w95-dark);
 	font-family: var(--w95-font);
 	font-size: 12px;
@@ -2026,10 +2027,19 @@ a {
 	font-size: 11px;
 }
 
+.pin-stats {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 4px;
+}
+
 .pin-stat {
 	display: flex;
-	justify-content: space-between;
+	flex-direction: column;
+	gap: 1px;
+	min-width: 0;
 	padding: 2px 4px;
+	overflow: hidden;
 	background: #000;
 	border: 1px solid;
 	border-color: var(--w95-shadow) var(--w95-white) var(--w95-white) var(--w95-shadow);
@@ -2037,9 +2047,83 @@ a {
 	font-family: var(--w95-mono);
 }
 
+.pin-stat span {
+	overflow: hidden;
+	font-size: 9px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.pin-stat strong {
+	overflow: hidden;
+	font-size: 11px;
+	text-overflow: ellipsis;
+}
+
 .pin-status {
 	margin: 0;
 	font-size: 11px;
+}
+
+.pin-targets {
+	display: flex;
+	gap: 4px;
+	justify-content: center;
+	padding: 3px;
+	background: #000;
+	border: 1px solid;
+	border-color: var(--w95-shadow) var(--w95-white) var(--w95-white) var(--w95-shadow);
+}
+
+.pin-targets span {
+	width: 14px;
+	height: 7px;
+	background: var(--w95-yellow);
+	border: 1px solid var(--w95-white);
+}
+
+.pin-targets span.down {
+	background: var(--w95-shadow);
+	border-color: var(--w95-dark);
+}
+
+.pin-power {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.pin-power-bar {
+	height: 8px;
+	overflow: hidden;
+	background: #000;
+	border: 1px solid;
+	border-color: var(--w95-shadow) var(--w95-white) var(--w95-white) var(--w95-shadow);
+}
+
+.pin-power-fill {
+	display: block;
+	height: 100%;
+	background: var(--w95-green);
+}
+
+.pin-power.active .pin-power-fill {
+	background: var(--w95-red);
+}
+
+.pin-power-label {
+	font-family: var(--w95-mono);
+	font-size: 9px;
+}
+
+.pin-save {
+	margin: 0;
+	padding: 2px 4px;
+	background: #000;
+	color: #00ff00;
+	font-family: var(--w95-mono);
+	font-size: 10px;
+	text-align: center;
 }
 
 .pin-keys {
@@ -2133,23 +2217,35 @@ a {
 
 	.pin-hud {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+		grid-template-columns: minmax(0, 1fr) auto;
 		align-items: center;
 	}
 
-	.pin-stat:nth-child(1) {
-		grid-column: 1;
+	.pin-stats {
+		grid-column: 1 / -1;
 		grid-row: 1;
-	}
-
-	.pin-stat:nth-child(2) {
-		grid-column: 2;
-		grid-row: 1;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
 	}
 
 	.pin-status {
-		grid-column: 1 / -1;
+		grid-column: 1;
 		grid-row: 2;
+	}
+
+	.pin-targets {
+		grid-column: 1;
+		grid-row: 3;
+		justify-content: flex-start;
+	}
+
+	.pin-power {
+		grid-column: 1;
+		grid-row: 4;
+	}
+
+	.pin-save {
+		grid-column: 1;
+		grid-row: 5;
 	}
 
 	.pin-keys {
@@ -2157,8 +2253,9 @@ a {
 	}
 
 	.pin-hud > .w95-button {
-		grid-column: 3;
-		grid-row: 1;
+		grid-column: 2;
+		grid-row: 2 / span 3;
+		align-self: center;
 	}
 
 	.pin-touch {

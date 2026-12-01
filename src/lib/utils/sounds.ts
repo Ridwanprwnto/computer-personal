@@ -1,7 +1,21 @@
 import { browser } from '$app/env';
 import { settings } from '#lib/stores/settings.svelte';
 
-type SoundName = 'open' | 'close' | 'error' | 'startup' | 'shutdown' | 'click' | 'minimize';
+type SoundName =
+	| 'open'
+	| 'close'
+	| 'error'
+	| 'startup'
+	| 'shutdown'
+	| 'click'
+	| 'minimize'
+	| 'launch'
+	| 'flipper'
+	| 'bumper'
+	| 'sling'
+	| 'target'
+	| 'drain'
+	| 'bonus';
 
 type WebkitWindow = Window & { webkitAudioContext?: typeof AudioContext };
 
@@ -76,6 +90,34 @@ export function playSound(name: SoundName) {
 			case 'shutdown':
 				[523.25, 392, 329.63, 261.63].forEach((freq, index) => {
 					tone(freq, index * 0.12, 0.22, 'triangle', 0.03);
+				});
+				break;
+			case 'launch':
+				tone(220, 0, 0.12, 'sawtooth', 0.02);
+				tone(440, 0.08, 0.16, 'sawtooth', 0.02);
+				break;
+			case 'flipper':
+				tone(190, 0, 0.035, 'triangle', 0.02);
+				break;
+			case 'bumper':
+				tone(880, 0, 0.035, 'square', 0.018);
+				tone(1320, 0.025, 0.04, 'square', 0.014);
+				break;
+			case 'sling':
+				tone(620, 0, 0.04, 'square', 0.016);
+				tone(930, 0.03, 0.05, 'square', 0.012);
+				break;
+			case 'target':
+				tone(660, 0, 0.05, 'square', 0.018);
+				tone(520, 0.045, 0.06, 'square', 0.014);
+				break;
+			case 'drain':
+				tone(260, 0, 0.16, 'triangle', 0.02);
+				tone(170, 0.12, 0.2, 'triangle', 0.018);
+				break;
+			case 'bonus':
+				[659.25, 783.99, 1046.5].forEach((freq, index) => {
+					tone(freq, index * 0.07, 0.12, 'square', 0.02);
 				});
 				break;
 		}

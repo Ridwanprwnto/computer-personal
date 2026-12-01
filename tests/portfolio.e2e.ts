@@ -196,6 +196,15 @@ test('launches the pinball table with the keyboard', async ({ page }) => {
 	await expect(canvas).toBeFocused();
 	await page.keyboard.press('Space');
 	await expect(dialog.locator('.pin-status')).toHaveText('Playing');
+
+	const power = dialog.locator('.pin-power-fill');
+	await dialog.locator('.pin-hud').getByRole('button', { name: 'New Game' }).click();
+	await expect(dialog.locator('.pin-status')).toHaveText('Ready — press Space to launch');
+	await canvas.click();
+	await page.keyboard.down('Space');
+	await expect(power).toHaveAttribute('style', /width: [1-9]/);
+	await page.keyboard.up('Space');
+	await expect(dialog.locator('.pin-status')).toHaveText('Playing');
 });
 
 test('opens the Game Station from the Run dialog', async ({ page }) => {
@@ -212,10 +221,11 @@ test('opens the Game Station from the Run dialog', async ({ page }) => {
 test.describe('mobile layout', () => {
 	test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-	test('removes the browser theme color and keeps Start submenus on screen', async ({ page }) => {
+	test('uses the neutral taskbar color and keeps Start submenus on screen', async ({ page }) => {
 		await openDesktop(page);
 
-		await expect(page.locator('meta[name="theme-color"]')).toHaveCount(0);
+		await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#c0c0c0');
+		await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(192, 192, 192)');
 
 		await page.getByRole('button', { name: 'Start' }).tap();
 		const programs = page.getByRole('menuitem', { name: 'Programs' });
@@ -246,6 +256,28 @@ test.describe('mobile layout', () => {
 		await page.goto('/contact');
 		await expect(page.locator('.contact-layout')).toHaveCSS('flex-direction', 'column');
 		await expect(page.locator('.contact-list')).toBeVisible();
+	});
+
+	test('fits the pinball HUD and launch controls on a phone', async ({ page }) => {
+		await openDesktop(page);
+		await page.getByRole('button', { name: 'Start' }).tap();
+		await page.getByRole('menuitem', { name: 'Run...' }).tap();
+		await page.getByLabel('Open:').fill('gamestation');
+		await page.getByRole('button', { name: 'OK' }).tap();
+
+		const dialog = page.getByRole('dialog', { name: 'Game Station' });
+		await dialog.getByRole('button', { name: /^Pinball/ }).tap();
+		await expect(dialog.locator('.pin-canvas')).toBeVisible();
+		await expect(dialog.locator('.pin-stats')).toBeVisible();
+		await expect(dialog.getByRole('button', { name: /Launch ball/ })).toBeVisible();
+		await expect(dialog.locator('.pin-power-bar')).toBeVisible();
+
+		const hudBox = await dialog.locator('.pin-hud').boundingBox();
+		const dialogBox = await dialog.boundingBox();
+		expect(hudBox).not.toBeNull();
+		expect(dialogBox).not.toBeNull();
+		expect(hudBox!.x).toBeGreaterThanOrEqual(dialogBox!.x);
+		expect(hudBox!.x + hudBox!.width).toBeLessThanOrEqual(dialogBox!.x + dialogBox!.width);
 	});
 
 	test('keeps game boards scrollable and dialogs inside the viewport', async ({ page }) => {

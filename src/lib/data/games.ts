@@ -60,9 +60,10 @@ export const games: GameMeta[] = [
 		id: 'pinball',
 		title: 'Pinball',
 		icon: 'pinball',
-		description: 'Launch the ball, work the flippers, rack up points.',
+		description:
+			'Charge the plunger, work the flippers, and chain bumper, slingshot, and target hits.',
 		controls:
-			'Left/Right arrows or A/D for flippers, Space to launch. Tap the on-screen pads on touch.',
+			'Left/Right arrows or A/D for flippers. Hold Space or the Launch button to charge the plunger, then release. Chain hits for a multiplier and clear the drop target bank for a bonus.',
 		scoreLabel: 'High score',
 		scoreMode: 'high',
 		variants: [{ id: 'classic', label: 'Classic', scoreKey: 'pinball:classic' }]

@@ -3,6 +3,10 @@ export const TABLE_HEIGHT = 540;
 export const BALL_RADIUS = 8;
 export const BALLS_PER_GAME = 3;
 export const BUMPER_SCORE = 100;
+export const SLINGSHOT_SCORE = 50;
+export const DROP_TARGET_SCORE = 250;
+export const DROP_TARGET_BONUS = 1000;
+export const LAUNCH_CHARGE_MS = 900;
 export const FLIPPER_SPEED = 12;
 export const FLIPPER_MAX_ANGULAR_VELOCITY = 0.32;
 export const LAUNCH_VELOCITY = { x: -1.5, y: -22 };
@@ -61,10 +65,21 @@ export const SLOPES: readonly Slope[] = [
 	{ x1: 286, y1: 430, x2: 210, y2: 500, thickness: 16 }
 ];
 
+export const SLINGSHOTS: readonly Slope[] = [
+	{ x1: 50, y1: 382, x2: 88, y2: 424, thickness: 12 },
+	{ x1: 274, y1: 382, x2: 236, y2: 424, thickness: 12 }
+];
+
+export const DROP_TARGETS: readonly WallRect[] = [
+	{ x: 100, y: 250, w: 36, h: 10 },
+	{ x: 144, y: 250, w: 36, h: 10 },
+	{ x: 188, y: 250, w: 36, h: 10 }
+];
+
 export const BUMPERS: readonly BumperDef[] = [
-	{ x: 155, y: 50, radius: 16 },
-	{ x: 110, y: 64, radius: 14 },
-	{ x: 205, y: 46, radius: 14 }
+	{ x: 162, y: 82, radius: 16 },
+	{ x: 118, y: 126, radius: 15 },
+	{ x: 206, y: 126, radius: 15 }
 ];
 
 export const LEFT_FLIPPER: FlipperDef = {

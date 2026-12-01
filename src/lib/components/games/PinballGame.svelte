@@ -7,6 +7,7 @@
 		Engine as MatterEngine
 	} from 'matter-js';
 	import { desktop } from '#lib/stores/desktop.svelte';
+	import { playSound } from '#lib/utils/sounds';
 
 	const { Bodies, Body, Composite, Constraint, Engine, Events } = Matter;
 	import {
@@ -17,9 +18,15 @@
 		CATEGORY_BALL,
 		CATEGORY_FLIPPER,
 		CATEGORY_TABLE,
+		DROP_TARGETS,
+		DROP_TARGET_BONUS,
+		DROP_TARGET_SCORE,
+		LAUNCH_CHARGE_MS,
 		LAUNCH_VELOCITY,
 		LEFT_FLIPPER,
 		RIGHT_FLIPPER,
+		SLINGSHOTS,
+		SLINGSHOT_SCORE,
 		SLOPES,
 		SPAWN_POINT,
 		TABLE_HEIGHT,
@@ -29,8 +36,17 @@
 		flipperCenter,
 		flipperTarget,
 		isDrained,
-		type FlipperDef
+		type FlipperDef,
+		type Slope
 	} from '#lib/games/pinball-table';
+	import {
+		BALL_SAVE_WINDOW_MS,
+		COMBO_WINDOW_MS,
+		isBallSaveActive,
+		multiplierForCombo,
+		nextCombo,
+		scoreForHit
+	} from '#lib/games/pinball-scoring';
 
 	let { onrecord, paused = false }: { onrecord?: (value: number) => void; paused?: boolean } =
 		$props();
@@ -38,12 +54,19 @@
 	let score = $state(0);
 	let balls = $state(BALLS_PER_GAME);
 	let status = $state<'ready' | 'playing' | 'over'>('ready');
+	let combo = $state(0);
+	let charging = $state(false);
+	let charge = $state(0);
+	let ballSaveAvailable = $state(false);
+	let targetDown = $state<boolean[]>(DROP_TARGETS.map(() => false));
 	let tabVisible = $state(true);
 	let canvas = $state<HTMLCanvasElement | undefined>(undefined);
 	let engineReady = $state(false);
 
 	const windowActive = $derived(desktop.activeId === 'games' && !desktop.windows.games.minimized);
 	const active = $derived(!paused && windowActive && tabVisible);
+	const multiplier = $derived(multiplierForCombo(combo));
+	const targetsDown = $derived(targetDown.filter(Boolean).length);
 	const statusText = $derived(
 		status === 'over'
 			? `Game over — final score ${score}`
@@ -51,7 +74,9 @@
 				? 'Paused'
 				: status === 'playing'
 					? 'Playing'
-					: 'Ready — press Space to launch'
+					: charging
+						? 'Charging launch'
+						: 'Ready — press Space to launch'
 	);
 
 	let leftPressed = false;
@@ -63,11 +88,21 @@
 	let leftFlipperPin: MatterConstraint | null = null;
 	let rightFlipperPin: MatterConstraint | null = null;
 	let bumperBodies: MatterBody[] = [];
+	let slingshotBodies: MatterBody[] = [];
+	let targetBodies: MatterBody[] = [];
 	let flash: { index: number; until: number } | null = null;
 	let raf = 0;
 	let accumulator = 0;
 	let lastTime = 0;
 	let dpr = 1;
+	let chargeStartedAt = 0;
+	let lastHitAt = 0;
+	let ballSaveUntil = 0;
+	let targetResetAt = 0;
+	let popupId = 0;
+	let popups: { id: number; x: number; y: number; text: string; until: number }[] = [];
+	let toast: { text: string; until: number } | null = null;
+	let trail: { x: number; y: number; at: number }[] = [];
 
 	const STEP = 1000 / 120;
 
@@ -83,6 +118,9 @@
 		});
 		Body.setStatic(ball, true);
 		Composite.add(world, ball);
+		charging = false;
+		charge = 0;
+		trail = [];
 	}
 
 	function createFlipper(def: FlipperDef) {
@@ -127,23 +165,150 @@
 		Body.setAngularVelocity(body, flipperAngularVelocity(body.angle, target));
 	}
 
-	function launch() {
+	function launch(power = 1) {
 		if (status !== 'ready' || !ball || paused) return;
+		const strength = 0.78 + Math.min(1, Math.max(0, power)) * 0.22;
 		Body.setStatic(ball, false);
-		Body.setVelocity(ball, LAUNCH_VELOCITY);
+		Body.setVelocity(ball, {
+			x: LAUNCH_VELOCITY.x * strength,
+			y: LAUNCH_VELOCITY.y * strength
+		});
 		status = 'playing';
+		charging = false;
+		charge = 0;
+		ballSaveAvailable = true;
+		ballSaveUntil = performance.now() + BALL_SAVE_WINDOW_MS;
+		combo = 0;
+		lastHitAt = 0;
+		playSound('launch');
 	}
 
-	function handleDrain() {
+	function beginCharge() {
+		if (paused || status !== 'ready' || charging) return;
+		charging = true;
+		charge = 0;
+		chargeStartedAt = performance.now();
+	}
+
+	function endCharge() {
+		if (!charging) return;
+		const power = charge;
+		charging = false;
+		charge = 0;
+		launch(power);
+	}
+
+	function cancelCharge() {
+		charging = false;
+		charge = 0;
+	}
+
+	function resetDropTargets() {
+		targetDown = DROP_TARGETS.map(() => false);
+		targetResetAt = 0;
+		for (const body of targetBodies) body.collisionFilter.mask = CATEGORY_BALL;
+	}
+
+	function showToast(text: string, now: number, duration = 1400) {
+		toast = { text, until: now + duration };
+	}
+
+	function registerHit(base: number, x: number, y: number, now: number) {
 		if (status !== 'playing') return;
-		balls -= 1;
-		if (balls > 0) {
+		combo = nextCombo(combo, lastHitAt, now);
+		lastHitAt = now;
+		const points = scoreForHit(base, combo);
+		const hitMultiplier = multiplierForCombo(combo);
+		score += points;
+		popups = [
+			...popups.slice(-7),
+			{
+				id: popupId++,
+				x,
+				y,
+				text: hitMultiplier > 1 ? `+${points} x${hitMultiplier}` : `+${points}`,
+				until: now + 900
+			}
+		];
+	}
+
+	function kickBall(body: MatterBody, boost: number, absolute = false) {
+		if (!ball) return;
+		const dx = ball.position.x - body.position.x;
+		const dy = ball.position.y - body.position.y;
+		const length = Math.hypot(dx, dy) || 1;
+		const vx = absolute ? 0 : ball.velocity.x;
+		const vy = absolute ? 0 : ball.velocity.y;
+		const speed = Math.hypot(vx + (dx / length) * boost, vy + (dy / length) * boost);
+		const maxSpeed = 20;
+		const scale = speed > maxSpeed ? maxSpeed / speed : 1;
+		Body.setVelocity(ball, {
+			x: (vx + (dx / length) * boost) * scale,
+			y: (vy + (dy / length) * boost) * scale
+		});
+	}
+
+	function hitBumper(body: MatterBody, now: number) {
+		const index = bumperBodies.indexOf(body);
+		if (index < 0) return;
+		registerHit(BUMPER_SCORE, ball!.position.x, ball!.position.y, now);
+		flash = { index, until: now + 160 };
+		kickBall(body, 8, true);
+		playSound('bumper');
+	}
+
+	function hitSlingshot(body: MatterBody, now: number) {
+		registerHit(SLINGSHOT_SCORE, ball!.position.x, ball!.position.y, now);
+		kickBall(body, 5);
+		playSound('sling');
+	}
+
+	function hitTarget(body: MatterBody, now: number) {
+		const index = targetBodies.indexOf(body);
+		if (index < 0 || targetDown[index]) return;
+		targetDown = targetDown.map((down, targetIndex) => (targetIndex === index ? true : down));
+		body.collisionFilter.mask = 0;
+		registerHit(DROP_TARGET_SCORE, ball!.position.x, ball!.position.y, now);
+		playSound('target');
+
+		if (targetDown.every(Boolean)) {
+			score += DROP_TARGET_BONUS;
+			showToast('TARGET BANK CLEARED', now);
+			targetResetAt = now + 1500;
+			playSound('bonus');
+		}
+	}
+
+	function handleDrain(now: number) {
+		if (status !== 'playing') return;
+		if (isBallSaveActive(ballSaveAvailable, ballSaveUntil, now)) {
+			ballSaveAvailable = false;
+			ballSaveUntil = 0;
+			combo = 0;
+			lastHitAt = 0;
+			showToast('BALL SAVED', now);
+			playSound('bonus');
 			spawnBall(engine!.world);
 			status = 'ready';
+			return;
+		}
+
+		balls -= 1;
+		combo = 0;
+		lastHitAt = 0;
+		ballSaveAvailable = false;
+		ballSaveUntil = 0;
+		playSound('drain');
+
+		if (balls > 0) {
+			resetDropTargets();
+			spawnBall(engine!.world);
+			status = 'ready';
+			showToast(`BALL ${BALLS_PER_GAME - balls + 1}`, now);
 		} else {
 			status = 'over';
 			stopLoop();
-			draw(performance.now());
+			draw(now);
 			if (score > 0) onrecord?.(score);
 		}
 	}
@@ -152,12 +317,31 @@
 		score = 0;
 		balls = BALLS_PER_GAME;
 		status = 'ready';
+		combo = 0;
 		flash = null;
+		cancelCharge();
+		ballSaveAvailable = false;
+		ballSaveUntil = 0;
+		lastHitAt = 0;
+		popups = [];
+		toast = null;
+		trail = [];
 		if (!engine) return;
+		resetDropTargets();
 		resetFlipper(LEFT_FLIPPER, leftFlipperBody, leftFlipperPin);
 		resetFlipper(RIGHT_FLIPPER, rightFlipperBody, rightFlipperPin);
 		spawnBall(engine.world);
 		startLoop();
+	}
+
+	function setFlipper(side: 'left' | 'right', pressed: boolean) {
+		if (side === 'left') {
+			if (pressed && !leftPressed) playSound('flipper');
+			leftPressed = pressed;
+		} else {
+			if (pressed && !rightPressed) playSound('flipper');
+			rightPressed = pressed;
+		}
 	}
 
 	function drawFlipper(ctx: CanvasRenderingContext2D, flipper: FlipperDef, angle: number) {
@@ -174,6 +358,24 @@
 		ctx.restore();
 	}
 
+	function drawBar(ctx: CanvasRenderingContext2D, slope: Slope, fill: string, stroke?: string) {
+		const cx = (slope.x1 + slope.x2) / 2;
+		const cy = (slope.y1 + slope.y2) / 2;
+		const length = Math.hypot(slope.x2 - slope.x1, slope.y2 - slope.y1);
+		const angle = Math.atan2(slope.y2 - slope.y1, slope.x2 - slope.x1);
+		ctx.save();
+		ctx.translate(cx, cy);
+		ctx.rotate(angle);
+		ctx.fillStyle = fill;
+		ctx.fillRect(-length / 2, -slope.thickness / 2, length, slope.thickness);
+		if (stroke) {
+			ctx.strokeStyle = stroke;
+			ctx.lineWidth = 1;
+			ctx.strokeRect(-length / 2, -slope.thickness / 2, length, slope.thickness);
+		}
+		ctx.restore();
+	}
+
 	function draw(now: number) {
 		const ctx = canvas?.getContext('2d');
 		if (!ctx) return;
@@ -185,18 +387,29 @@
 		ctx.fillStyle = '#808080';
 		for (const wall of WALLS) ctx.fillRect(wall.x, wall.y, wall.w, wall.h);
 
-		for (const slope of SLOPES) {
-			const cx = (slope.x1 + slope.x2) / 2;
-			const cy = (slope.y1 + slope.y2) / 2;
-			const length = Math.hypot(slope.x2 - slope.x1, slope.y2 - slope.y1);
-			const angle = Math.atan2(slope.y2 - slope.y1, slope.x2 - slope.x1);
-			ctx.save();
-			ctx.translate(cx, cy);
-			ctx.rotate(angle);
-			ctx.fillStyle = '#808080';
-			ctx.fillRect(-length / 2, -slope.thickness / 2, length, slope.thickness);
-			ctx.restore();
-		}
+		for (const slope of SLOPES) drawBar(ctx, slope, '#808080');
+
+		for (const slingshot of SLINGSHOTS) drawBar(ctx, slingshot, '#d00000', '#500000');
+
+		ctx.textAlign = 'center';
+		ctx.textBaseline = 'middle';
+		ctx.fillStyle = '#404040';
+		ctx.font = '8px monospace';
+		ctx.fillText('DROP TARGETS', TABLE_WIDTH / 2, DROP_TARGETS[0].y - 8);
+		DROP_TARGETS.forEach((target, index) => {
+			const down = targetDown[index];
+			const height = down ? 5 : target.h;
+			const y = target.y + (down ? 5 : 0);
+			ctx.fillStyle = down ? '#808080' : '#f0c000';
+			ctx.fillRect(target.x, y, target.w, height);
+			ctx.strokeStyle = '#000000';
+			ctx.lineWidth = 1;
+			ctx.strokeRect(target.x, y, target.w, height);
+			if (!down) {
+				ctx.fillStyle = '#fff4a0';
+				ctx.fillRect(target.x + 2, y + 2, target.w - 4, 2);
+			}
+		});
 
 		BUMPERS.forEach((bumper, index) => {
 			const flashing = flash?.index === index && now < flash.until;
@@ -217,6 +430,15 @@
 		if (leftFlipperBody) drawFlipper(ctx, LEFT_FLIPPER, leftFlipperBody.angle);
 		if (rightFlipperBody) drawFlipper(ctx, RIGHT_FLIPPER, rightFlipperBody.angle);
 
+		const recentTrail = trail.filter((point) => now - point.at < 180);
+		recentTrail.forEach((point, index) => {
+			const alpha = ((index + 1) / recentTrail.length) * 0.22;
+			ctx.beginPath();
+			ctx.arc(point.x, point.y, BALL_RADIUS * 0.75, 0, Math.PI * 2);
+			ctx.fillStyle = `rgba(128, 128, 128, ${alpha})`;
+			ctx.fill();
+		});
+
 		if (ball) {
 			const { x, y } = ball.position;
 			ctx.beginPath();
@@ -232,11 +454,35 @@
 			ctx.fill();
 		}
 
+		ctx.textAlign = 'center';
+		ctx.textBaseline = 'middle';
+		ctx.font = 'bold 11px monospace';
+		for (const popup of popups) {
+			const remaining = popup.until - now;
+			if (remaining <= 0) continue;
+			const age = 900 - remaining;
+			ctx.globalAlpha = Math.min(1, remaining / 450);
+			ctx.fillStyle = '#000080';
+			ctx.fillText(popup.text, popup.x, popup.y - age * 0.035);
+		}
+		ctx.globalAlpha = 1;
+
+		if (toast && now < toast.until) {
+			ctx.fillStyle = 'rgba(0, 0, 128, 0.9)';
+			ctx.fillRect(44, 330, TABLE_WIDTH - 88, 26);
+			ctx.fillStyle = '#ffffff';
+			ctx.font = 'bold 11px monospace';
+			ctx.fillText(toast.text, TABLE_WIDTH / 2, 343);
+		}
+
 		if (status === 'ready' && ball) {
 			ctx.fillStyle = '#000080';
 			ctx.font = 'bold 12px monospace';
-			ctx.textAlign = 'center';
-			ctx.fillText('PRESS SPACE', TABLE_WIDTH / 2, TABLE_HEIGHT - 30);
+			ctx.fillText(
+				charging ? `POWER ${Math.round(charge * 100)}%` : 'HOLD SPACE',
+				TABLE_WIDTH / 2,
+				TABLE_HEIGHT - 30
+			);
 		}
 	}
 
@@ -249,11 +495,25 @@
 		lastTime = now;
 		accumulator += dt;
 
+		if (charging) charge = Math.min(1, (now - chargeStartedAt) / LAUNCH_CHARGE_MS);
+		if (ballSaveAvailable && now > ballSaveUntil) ballSaveAvailable = false;
+		if (combo > 0 && now - lastHitAt > COMBO_WINDOW_MS) combo = 0;
+		if (targetResetAt > 0 && now >= targetResetAt) resetDropTargets();
+		if (popups.some((popup) => popup.until <= now)) {
+			popups = popups.filter((popup) => popup.until > now);
+		}
+		if (toast && now >= toast.until) toast = null;
+
 		while (accumulator >= STEP) {
 			driveFlipper(LEFT_FLIPPER, leftFlipperBody, leftPressed);
 			driveFlipper(RIGHT_FLIPPER, rightFlipperBody, rightPressed);
 			Engine.update(engine, STEP);
 			accumulator -= STEP;
+		}
+
+		if (ball && status === 'playing') {
+			trail.push({ x: ball.position.x, y: ball.position.y, at: now });
+			if (trail.length > 10) trail.shift();
 		}
 
 		if (flash && now >= flash.until) flash = null;
@@ -280,41 +540,67 @@
 		else stopLoop();
 	});
 
+	$effect(() => {
+		if (!active) {
+			setFlipper('left', false);
+			setFlipper('right', false);
+			if (charging) cancelCharge();
+		}
+	});
+
 	function handleKeyDown(event: KeyboardEvent) {
 		if (paused) return;
 		if (event.code === 'ArrowLeft' || event.code === 'KeyA') {
-			leftPressed = true;
+			setFlipper('left', true);
 			event.preventDefault();
 		} else if (event.code === 'ArrowRight' || event.code === 'KeyD') {
-			rightPressed = true;
+			setFlipper('right', true);
 			event.preventDefault();
 		} else if (event.code === 'Space') {
 			event.preventDefault();
-			if (!event.repeat) launch();
+			if (!event.repeat) beginCharge();
 		}
 	}
 
 	function handleKeyUp(event: KeyboardEvent) {
 		if (event.code === 'ArrowLeft' || event.code === 'KeyA') {
-			leftPressed = false;
+			setFlipper('left', false);
 			event.preventDefault();
 		} else if (event.code === 'ArrowRight' || event.code === 'KeyD') {
-			rightPressed = false;
+			setFlipper('right', false);
 			event.preventDefault();
+		} else if (event.code === 'Space') {
+			event.preventDefault();
+			endCharge();
 		}
 	}
 
 	function handleBlur() {
-		leftPressed = false;
-		rightPressed = false;
+		setFlipper('left', false);
+		setFlipper('right', false);
+		cancelCharge();
 	}
 
 	function handlePad(side: 'left' | 'right', pressed: boolean, event: PointerEvent) {
 		event.preventDefault();
 		if (paused) return;
-		if (side === 'left') leftPressed = pressed;
-		else rightPressed = pressed;
+		setFlipper(side, pressed);
 		if (pressed) canvas?.focus();
+	}
+
+	function handleLaunchDown(event: PointerEvent) {
+		event.preventDefault();
+		canvas?.focus();
+		beginCharge();
+	}
+
+	function handleLaunchUp(event: PointerEvent) {
+		event.preventDefault();
+		endCharge();
+	}
+
+	function handleLaunchClick(event: MouseEvent) {
+		if (event.detail === 0) launch(1);
 	}
 
 	onMount(() => {
@@ -362,6 +648,34 @@
 				)
 			);
 		}
+
+		slingshotBodies = SLINGSHOTS.map((slingshot) => {
+			const length = Math.hypot(slingshot.x2 - slingshot.x1, slingshot.y2 - slingshot.y1);
+			const angle = Math.atan2(slingshot.y2 - slingshot.y1, slingshot.x2 - slingshot.x1);
+			return Bodies.rectangle(
+				(slingshot.x1 + slingshot.x2) / 2,
+				(slingshot.y1 + slingshot.y2) / 2,
+				length,
+				slingshot.thickness,
+				{
+					isStatic: true,
+					label: 'sling',
+					angle,
+					restitution: 0.7,
+					collisionFilter: { category: CATEGORY_TABLE, mask: CATEGORY_BALL }
+				}
+			);
+		});
+
+		targetBodies = DROP_TARGETS.map((target) =>
+			Bodies.rectangle(target.x + target.w / 2, target.y + target.h / 2, target.w, target.h, {
+				isStatic: true,
+				label: 'target',
+				restitution: 0.5,
+				collisionFilter: { category: CATEGORY_TABLE, mask: CATEGORY_BALL }
+			})
+		);
+
 		bumperBodies = BUMPERS.map((bumper) =>
 			Bodies.circle(bumper.x, bumper.y, bumper.radius, {
 				isStatic: true,
@@ -380,6 +694,8 @@
 
 		Composite.add(engine.world, [
 			...statics,
+			...slingshotBodies,
+			...targetBodies,
 			...bumperBodies,
 			leftFlipperBody,
 			leftFlipperPin,
@@ -389,25 +705,21 @@
 		spawnBall(engine.world);
 
 		Events.on(engine, 'collisionStart', (event) => {
-			if (!ball) return;
+			if (!ball || status !== 'playing') return;
+			const now = performance.now();
 			for (const pair of event.pairs) {
 				const { bodyA, bodyB } = pair;
 				const other = bodyA === ball ? bodyB : bodyB === ball ? bodyA : null;
-				if (!other || other.label !== 'bumper') continue;
-				const index = bumperBodies.indexOf(other);
-				if (index < 0) continue;
-				score += BUMPER_SCORE;
-				flash = { index, until: performance.now() + 160 };
-				const dx = ball.position.x - other.position.x;
-				const dy = ball.position.y - other.position.y;
-				const length = Math.hypot(dx, dy) || 1;
-				Body.setVelocity(ball, { x: (dx / length) * 8, y: (dy / length) * 8 });
+				if (!other) continue;
+				if (other.label === 'bumper') hitBumper(other, now);
+				else if (other.label === 'sling') hitSlingshot(other, now);
+				else if (other.label === 'target') hitTarget(other, now);
 			}
 		});
 
 		Events.on(engine, 'afterUpdate', () => {
 			if (ball && status === 'playing' && isDrained(ball.position.x, ball.position.y)) {
-				handleDrain();
+				handleDrain(performance.now());
 			}
 		});
 
@@ -433,6 +745,8 @@
 			leftFlipperPin = null;
 			rightFlipperPin = null;
 			bumperBodies = [];
+			slingshotBodies = [];
+			targetBodies = [];
 			engineReady = false;
 		};
 	});
@@ -442,22 +756,52 @@
 
 <div class="pinball">
 	<div class="pin-hud">
-		<div class="pin-stat">
-			<span>Score</span>
-			<strong>{score}</strong>
-		</div>
-		<div class="pin-stat">
-			<span>Balls</span>
-			<strong>{balls}</strong>
+		<div class="pin-stats">
+			<div class="pin-stat">
+				<span>Score</span>
+				<strong>{score}</strong>
+			</div>
+			<div class="pin-stat">
+				<span>Balls</span>
+				<strong>{balls}</strong>
+			</div>
+			<div class="pin-stat">
+				<span>Mult</span>
+				<strong>x{multiplier}</strong>
+			</div>
+			<div class="pin-stat">
+				<span>Combo</span>
+				<strong>{combo}</strong>
+			</div>
 		</div>
 		<p class="pin-status" role="status" aria-live="polite">{statusText}</p>
+		<div
+			class="pin-targets"
+			role="img"
+			aria-label={`${targetsDown} of ${DROP_TARGETS.length} drop targets down`}
+		>
+			{#each targetDown as down, index (index)}
+				<span class:down></span>
+			{/each}
+		</div>
+		<div class="pin-power" class:active={charging} aria-label="Launch power">
+			<div class="pin-power-bar">
+				<span class="pin-power-fill" style="width: {Math.round(charge * 100)}%"></span>
+			</div>
+			<span class="pin-power-label">
+				{charging ? `Charging ${Math.round(charge * 100)}%` : 'Launch power'}
+			</span>
+		</div>
+		{#if ballSaveAvailable}
+			<p class="pin-save">Ball save ready</p>
+		{/if}
 		<dl class="pin-keys">
 			<dt>← / A</dt>
 			<dd>Left flipper</dd>
 			<dt>→ / D</dt>
 			<dd>Right flipper</dd>
 			<dt>Space</dt>
-			<dd>Launch ball</dd>
+			<dd>Hold to charge launch</dd>
 		</dl>
 		<button class="w95-button" onclick={reset}>New Game</button>
 	</div>
@@ -468,7 +812,7 @@
 			width={TABLE_WIDTH}
 			height={TABLE_HEIGHT}
 			tabindex="0"
-			aria-label="Pinball table. Use arrow keys for flippers and Space to launch."
+			aria-label="Pinball table. Use arrow keys for flippers and hold Space to launch."
 			bind:this={canvas}
 			onkeydown={handleKeyDown}
 			onkeyup={handleKeyUp}
@@ -498,9 +842,17 @@
 			◀
 		</button>
 		<button
-			class="w95-button pin-pad"
-			aria-label="Launch ball"
-			onclick={() => launch()}
+			class="w95-button pin-pad pin-launch"
+			aria-label="Launch ball. Hold to charge."
+			onpointerdown={handleLaunchDown}
+			onpointerup={handleLaunchUp}
+			onpointerleave={(event) => {
+				event.preventDefault();
+				if (charging) cancelCharge();
+			}}
+			onpointercancel={cancelCharge}
+			onclick={handleLaunchClick}
+			oncontextmenu={(event) => event.preventDefault()}
 			disabled={status !== 'ready'}
 		>
 			Launch
