@@ -1,5 +1,7 @@
+import { profile } from '#lib/data/profile';
+
 const siteUrl = String(
-	import.meta.env.VITE_SITE_URL || 'https://ridwanpurwanto-blog.vercel.app'
+	import.meta.env.VITE_SITE_URL || 'https://ridwanpurwanto-pc.vercel.app'
 ).replace(/\/+$/, '');
 
 export const site = {
@@ -7,8 +9,7 @@ export const site = {
 	name: 'Ridwan Purwanto',
 	url: siteUrl,
 	os: 'Ridwan OS 95',
-	description:
-		'Portfolio and personal blog of Ridwan Purwanto — IT professional focused on software development, database design, and application architecture.',
+	description: `Portfolio and personal blog of ${profile.name} — ${profile.summary}`,
 	ogImage: '/og.png',
 	locale: 'en_US'
 } as const;

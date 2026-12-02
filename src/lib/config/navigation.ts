@@ -2,7 +2,18 @@ import type { IconName } from '#lib/components/ui/icons';
 import { site } from '#lib/config/site';
 
 export type AppId =
-	'main' | 'computer' | 'recycle' | 'readme' | 'display' | 'find' | 'player' | 'games' | 'error';
+	| 'main'
+	| 'computer'
+	| 'recycle'
+	| 'readme'
+	| 'display'
+	| 'find'
+	| 'player'
+	| 'video'
+	| 'games'
+	| 'internet'
+	| 'terminal'
+	| 'error';
 
 export interface WindowMeta {
 	title: string;
@@ -18,7 +29,10 @@ export const appWindows: Record<Exclude<AppId, 'main'>, WindowMeta> = {
 	display: { title: 'Display Properties', icon: 'display', width: 430, height: 400 },
 	find: { title: 'Find: All Files', icon: 'find', width: 480, height: 330 },
 	player: { title: 'Media Player', icon: 'music', width: 560, height: 440 },
+	video: { title: 'Video Player', icon: 'video', width: 680, height: 620 },
 	games: { title: 'Game Station', icon: 'gamepad', width: 680, height: 540 },
+	internet: { title: 'Internet Explorer', icon: 'internet', width: 760, height: 600 },
+	terminal: { title: 'MS-DOS Prompt', icon: 'terminal', width: 620, height: 400 },
 	error: { title: 'Ridwan OS 95', icon: 'error', width: 430, height: 230 }
 };
 
@@ -95,7 +109,10 @@ export const desktopIcons = [
 	{ id: 'computer', label: 'My Computer', icon: 'computer', app: 'computer' },
 	{ id: 'readme', label: 'Read Me', icon: 'readme', app: 'readme' },
 	{ id: 'player', label: 'Music Player', icon: 'music', app: 'player' },
+	{ id: 'video', label: 'Video Player', icon: 'video', app: 'video' },
 	{ id: 'games', label: 'Game Station', icon: 'gamepad', app: 'games' },
+	{ id: 'internet', label: 'Internet Explorer', icon: 'internet', app: 'internet' },
+	{ id: 'terminal', label: 'MS-DOS Prompt', icon: 'terminal', app: 'terminal' },
 	{ id: 'recycle', label: 'Recycle Bin', icon: 'bin', app: 'recycle' }
 ] as const;
 

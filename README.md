@@ -34,7 +34,7 @@ Open `http://localhost:5173`.
 
 Site metadata (name, description, social links, contact details) lives in `src/lib/config/site.ts`. Navigation titles, icons, and desktop shortcuts live in `src/lib/config/navigation.ts`.
 
-The canonical origin used for canonical URLs, Open Graph tags, `robots.txt`, and `sitemap.xml` is read from the `VITE_SITE_URL` environment variable, falling back to `https://ridwanpurwanto-blog.vercel.app`:
+The canonical origin used for canonical URLs, Open Graph tags, `robots.txt`, and `sitemap.xml` is read from the `VITE_SITE_URL` environment variable, falling back to `https://ridwanpurwanto-pc.vercel.app`:
 
 ```sh
 VITE_SITE_URL=https://your-domain.example bun run build
@@ -47,6 +47,7 @@ VITE_SITE_URL=https://your-domain.example bun run build
 - Certifications: `src/lib/data/certifications.ts`
 - Blog articles: Markdown files in `src/lib/content/posts/`
 - Music playlist: `src/lib/data/music.ts` — set `playlistUrl` to your SoundCloud playlist permalink; the Music Player app streams it through the official SoundCloud Widget API (no API key needed)
+- Video playlist: `src/lib/data/videos.ts` — list the YouTube video ids, titles, and channels; the Video Player app plays them through the official YouTube IFrame Player API on `youtube-nocookie.com`. Nothing is requested from Google until the viewer presses Play (click-to-load facade), and no API key is needed
 
 Add a new article by creating `src/lib/content/posts/<slug>.md` with frontmatter:
 

@@ -73,7 +73,10 @@ function initialWindows(): Record<AppId, WindowState> {
 		find: createWindow('find', appWindows.find, false, 130),
 		player: createWindow('player', appWindows.player, false, 156),
 		games: createWindow('games', appWindows.games, false, 182),
-		error: createWindow('error', appWindows.error, false, 208)
+		internet: createWindow('internet', appWindows.internet, false, 208),
+		terminal: createWindow('terminal', appWindows.terminal, false, 234),
+		video: createWindow('video', appWindows.video, false, 260),
+		error: createWindow('error', appWindows.error, false, 286)
 	};
 }
 

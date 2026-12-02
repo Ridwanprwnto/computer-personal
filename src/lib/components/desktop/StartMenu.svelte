@@ -1,8 +1,10 @@
 <script lang="ts">
-	import { startPrograms } from '#lib/config/navigation';
+	import { startPrograms, type AppId } from '#lib/config/navigation';
 	import { settings } from '#lib/stores/settings.svelte';
 	import { playSound } from '#lib/utils/sounds';
 	import PixelIcon from '#lib/components/ui/PixelIcon.svelte';
+
+	type AppWindowId = Exclude<AppId, 'main'>;
 
 	interface PostLink {
 		slug: string;
@@ -24,9 +26,7 @@
 		posts?: PostLink[];
 		onclose: () => void;
 		onnavigate: (href: string) => void;
-		onopenapp: (
-			id: 'computer' | 'recycle' | 'readme' | 'display' | 'find' | 'player' | 'games'
-		) => void;
+		onopenapp: (id: AppWindowId) => void;
 		onrun: () => void;
 		onshutdown: () => void;
 		onfind: () => void;
@@ -43,9 +43,7 @@
 		onclose();
 	}
 
-	function openApp(
-		id: 'computer' | 'recycle' | 'readme' | 'display' | 'find' | 'player' | 'games'
-	) {
+	function openApp(id: AppWindowId) {
 		playSound('open');
 		onopenapp(id);
 		onclose();
@@ -101,9 +99,21 @@
 						<PixelIcon name="music" size={16} />
 						<span>Music Player</span>
 					</button>
+					<button class="start-item" role="menuitem" onclick={() => openApp('video')}>
+						<PixelIcon name="video" size={16} />
+						<span>Video Player</span>
+					</button>
 					<button class="start-item" role="menuitem" onclick={() => openApp('games')}>
 						<PixelIcon name="gamepad" size={16} />
 						<span>Game Station</span>
+					</button>
+					<button class="start-item" role="menuitem" onclick={() => openApp('internet')}>
+						<PixelIcon name="internet" size={16} />
+						<span>Internet Explorer</span>
+					</button>
+					<button class="start-item" role="menuitem" onclick={() => openApp('terminal')}>
+						<PixelIcon name="terminal" size={16} />
+						<span>MS-DOS Prompt</span>
 					</button>
 					<button class="start-item" role="menuitem" onclick={() => openApp('recycle')}>
 						<PixelIcon name="bin" size={16} />

@@ -93,6 +93,13 @@ const icons = {
 		<ellipse cx="4" cy="13" rx="2.5" ry="2" fill="#000080" stroke="#000"/>
 		<ellipse cx="11" cy="11" rx="2.5" ry="2" fill="#000080" stroke="#000"/>
 	`,
+	video: `
+		<rect x="1" y="2" width="14" height="11" fill="#c0c0c0" stroke="#000"/>
+		<rect x="2" y="3" width="12" height="9" fill="#000"/>
+		<path d="M6 5l5 2.5L6 10z" fill="#fff"/>
+		<rect x="5" y="13" width="6" height="1" fill="#808080"/>
+		<rect x="3" y="14" width="10" height="1" fill="#c0c0c0" stroke="#000"/>
+	`,
 	error: `
 		<circle cx="8" cy="8" r="7" fill="#d00000" stroke="#000"/>
 		<path d="M5 5l6 6M11 5l-6 6" stroke="#fff" stroke-width="2"/>
@@ -201,6 +208,36 @@ const icons = {
 		<circle cx="8" cy="8" r="4" fill="#000"/>
 		<path d="M8 2v3M8 11v3M2 8h3M11 8h3M4 4l2 2M12 12l-2-2M12 4l-2 2M4 12l2-2" stroke="#000" stroke-width="1.5"/>
 		<rect x="7" y="6" width="2" height="2" fill="#fff"/>
+	`,
+	internet: `
+		<circle cx="8" cy="8" r="5" fill="#0000d8" stroke="#000"/>
+		<path d="M3.5 6.5c1.5 1 7.5 1 9 0" stroke="#60a0ff" fill="none"/>
+		<path d="M3.5 9.5c1.5-1 7.5-1 9 0" stroke="#60a0ff" fill="none"/>
+		<path d="M8 3v10" stroke="#60a0ff"/>
+		<ellipse cx="8" cy="8" rx="7.5" ry="3" fill="none" stroke="#f0c000" stroke-width="1.5" transform="rotate(-25 8 8)"/>
+	`,
+	refresh: `
+		<circle cx="8" cy="8" r="5" fill="none" stroke="#000080" stroke-width="2" stroke-dasharray="20 12"/>
+		<path d="M8 1l3.5 3L8 7z" fill="#000080"/>
+	`,
+	stop: `
+		<rect x="3" y="3" width="10" height="10" fill="#d00000" stroke="#000"/>
+		<rect x="5" y="5" width="6" height="6" fill="#ff6060"/>
+	`,
+	star: `
+		<path d="M8 1l2 5 5 .5-4 3.5 1.5 5L8 12l-4.5 3 1.5-5-4-3.5L6 6z" fill="#f0c000" stroke="#000"/>
+	`,
+	history: `
+		<circle cx="8" cy="8" r="6" fill="#c0c0c0" stroke="#000"/>
+		<path d="M8 4v4l3 2" stroke="#000080" fill="none" stroke-width="1.5"/>
+	`,
+	terminal: `
+		<rect x="1" y="2" width="14" height="10" fill="#c0c0c0" stroke="#000"/>
+		<rect x="2" y="3" width="12" height="8" fill="#000"/>
+		<path d="M4 5l2 2-2 2" fill="none" stroke="#00ff00"/>
+		<rect x="8" y="8" width="4" height="1" fill="#00ff00"/>
+		<rect x="5" y="13" width="6" height="1" fill="#808080"/>
+		<rect x="3" y="14" width="10" height="1" fill="#c0c0c0" stroke="#000"/>
 	`
 } as const;
 

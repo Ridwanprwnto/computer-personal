@@ -10,6 +10,140 @@ async function openDesktop(page: Page, path = '/') {
 	}
 }
 
+/** Only real Google/YouTube hosts — never the local Vite module named youtube.ts. */
+function isYouTubeRequest(url: URL): boolean {
+	const host = url.hostname;
+	return (
+		host === 'youtube.com' ||
+		host.endsWith('.youtube.com') ||
+		host === 'youtube-nocookie.com' ||
+		host.endsWith('.youtube-nocookie.com') ||
+		host.endsWith('.ytimg.com') ||
+		host.endsWith('.googlevideo.com')
+	);
+}
+
+/**
+ * A tiny stand-in for the YouTube IFrame API so playback, progress, and seek
+ * can be exercised offline without a network request to Google.
+ */
+const FAKE_YT_PLAYER = `
+	class FakeYTPlayer {
+		constructor(element, options) {
+			this.state = -1;
+			this.time = 0;
+			this.duration = 626;
+			this.list = [];
+			this.index = 0;
+			this.currentId = '';
+			this.flip = false;
+			this.timer = 0;
+			this.seekTimer = 0;
+			this.options = options || {};
+			const events = this.options.events || {};
+			setTimeout(() => {
+				if (events.onReady) events.onReady({ target: this });
+			}, 0);
+		}
+		playVideo() {
+			if (this.state === 1) return;
+			this.state = 1;
+			this.emit(1);
+			this.start();
+		}
+		pauseVideo() {
+			this.state = 2;
+			this.stop();
+			this.emit(2);
+		}
+		stopVideo() {
+			this.state = 0;
+			this.stop();
+			this.emit(0);
+		}
+		seekTo(seconds) {
+			// Simulate a buffered seek: the head only moves once it has caught up.
+			const target = Number(seconds) || 0;
+			window.clearTimeout(this.seekTimer);
+			this.seekTimer = window.setTimeout(() => {
+				this.time = target;
+			}, 2000);
+		}
+		setVolume() {}
+		getVolume() {
+			return 80;
+		}
+		getDuration() {
+			return this.duration;
+		}
+		getCurrentTime() {
+			return this.time;
+		}
+		getPlayerState() {
+			return this.state;
+		}
+		getPlaylist() {
+			return this.list.slice();
+		}
+		getPlaylistIndex() {
+			// Deliberately unstable: the old code read this on every poll and
+			// snapped the playhead back to zero whenever it disagreed.
+			this.flip = !this.flip;
+			return this.flip ? 1 : 0;
+		}
+		getVideoData() {
+			return { video_id: this.currentId };
+		}
+		loadVideoById(id) {
+			this.list = [id];
+			this.index = 0;
+			this.currentId = id;
+			this.time = 0;
+		}
+		cueVideoById(id) {
+			this.list = [id];
+			this.index = 0;
+			this.currentId = id;
+		}
+		playVideoAt(index) {
+			this.index = index;
+			this.currentId = this.list[index] || this.currentId;
+			this.time = 0;
+			this.playVideo();
+		}
+		cuePlaylist(list, index) {
+			this.list = Array.isArray(list) ? list.slice() : [list];
+			this.index = index || 0;
+			this.currentId = this.list[this.index] || '';
+		}
+		loadPlaylist(list, index) {
+			this.cuePlaylist(list, index);
+			this.playVideo();
+		}
+		destroy() {
+			this.stop();
+			window.clearTimeout(this.seekTimer);
+		}
+		emit(data) {
+			const events = this.options.events || {};
+			if (events.onStateChange) events.onStateChange({ data: data, target: this });
+		}
+		start() {
+			this.stop();
+			this.timer = window.setInterval(() => {
+				this.time += 0.25;
+			}, 250);
+		}
+		stop() {
+			if (this.timer) {
+				window.clearInterval(this.timer);
+				this.timer = 0;
+			}
+		}
+	}
+	window.YT = { Player: FakeYTPlayer };
+`;
+
 test('boots into the About window', async ({ page }) => {
 	await openDesktop(page);
 
@@ -106,6 +240,183 @@ test('shows the Start menu and runs a command', async ({ page }) => {
 	await expect(page.getByRole('dialog', { name: /Blog/ })).toBeVisible();
 });
 
+test('opens Internet Explorer from the desktop icon and shows the home page', async ({ page }) => {
+	await openDesktop(page);
+
+	await page.getByRole('button', { name: 'Open Internet Explorer' }).dblclick();
+
+	const dialog = page.getByRole('dialog', { name: /Internet Explorer/ });
+	await expect(dialog).toBeVisible();
+	await expect(dialog.getByLabel(/Address/)).toHaveValue('www.ridwan.net');
+	await expect(dialog.getByRole('button', { name: 'Back', exact: true })).toBeDisabled();
+	await expect(dialog.getByRole('heading', { level: 1, name: "Ridwan's Home Page" })).toBeVisible();
+	await expect(dialog.locator('.ie-marquee')).toContainText('Welcome to Ridwan');
+	await expect(dialog.locator('.ie-status')).toContainText('Done');
+});
+
+test('navigates simulated pages with the address bar, Back, and Forward', async ({ page }) => {
+	await openDesktop(page);
+	await page.getByRole('button', { name: 'Open Internet Explorer' }).dblclick();
+
+	const dialog = page.getByRole('dialog', { name: /Internet Explorer/ });
+	const address = dialog.getByLabel(/Address/);
+
+	await address.fill('www.ridwan.net/guestbook.html');
+	await dialog.locator('.ie-address').getByRole('button', { name: 'Go' }).click();
+
+	await expect(dialog.getByRole('heading', { level: 1, name: 'Guestbook' })).toBeVisible();
+	await expect(address).toHaveValue('www.ridwan.net/guestbook.html');
+
+	const back = dialog.getByRole('button', { name: 'Back', exact: true });
+	await expect(back).toBeEnabled();
+	await back.click();
+	await expect(dialog.getByRole('heading', { level: 1, name: "Ridwan's Home Page" })).toBeVisible();
+	await expect(back).toBeDisabled();
+
+	const forward = dialog.getByRole('button', { name: 'Forward', exact: true });
+	await forward.click();
+	await expect(dialog.getByRole('heading', { level: 1, name: 'Guestbook' })).toBeVisible();
+});
+
+test('shows the classic error page for an unknown address', async ({ page }) => {
+	await openDesktop(page);
+	await page.getByRole('button', { name: 'Open Internet Explorer' }).dblclick();
+
+	const dialog = page.getByRole('dialog', { name: /Internet Explorer/ });
+	await dialog.getByLabel(/Address/).fill('www.ridwan.net/secret.html');
+	await dialog.locator('.ie-address').getByRole('button', { name: 'Go' }).click();
+
+	await expect(
+		dialog.getByRole('heading', { level: 1, name: 'The page cannot be displayed' })
+	).toBeVisible();
+	await expect(dialog.locator('.ie-status')).toContainText('The page cannot be displayed');
+});
+
+test('adds a favorite and reopens it from the Favorites panel', async ({ page }) => {
+	await openDesktop(page);
+	await page.getByRole('button', { name: 'Open Internet Explorer' }).dblclick();
+
+	const dialog = page.getByRole('dialog', { name: /Internet Explorer/ });
+	const toolbar = dialog.getByRole('toolbar', { name: 'Browser toolbar' });
+
+	await dialog.getByLabel(/Address/).fill('www.ridwan.net/about.html');
+	await dialog.locator('.ie-address').getByRole('button', { name: 'Go' }).click();
+	await expect(dialog.getByRole('heading', { level: 1, name: 'About Me' })).toBeVisible();
+
+	await dialog.getByRole('menubar').getByRole('button', { name: 'Favorites' }).click();
+	await dialog.getByRole('menuitem', { name: 'Add to Favorites' }).click();
+
+	await toolbar.getByRole('button', { name: 'Favorites' }).click();
+	await expect(
+		dialog.getByRole('menu', { name: 'Favorites' }).getByRole('menuitem', { name: 'About Me' })
+	).toBeVisible();
+
+	await dialog.getByLabel(/Address/).fill('www.ridwan.net');
+	await dialog.locator('.ie-address').getByRole('button', { name: 'Go' }).click();
+	await expect(dialog.getByRole('heading', { level: 1, name: "Ridwan's Home Page" })).toBeVisible();
+
+	await toolbar.getByRole('button', { name: 'Favorites' }).click();
+	await dialog
+		.getByRole('menu', { name: 'Favorites' })
+		.getByRole('menuitem', { name: 'About Me' })
+		.click();
+	await expect(dialog.getByRole('heading', { level: 1, name: 'About Me' })).toBeVisible();
+});
+
+test("keeps Internet Explorer's About Me page aligned with the profile", async ({ page }) => {
+	await openDesktop(page);
+	await page.getByRole('button', { name: 'Open Internet Explorer' }).dblclick();
+
+	const dialog = page.getByRole('dialog', { name: /Internet Explorer/ });
+
+	await dialog.getByLabel(/Address/).fill('www.ridwan.net/about.html');
+	await dialog.locator('.ie-address').getByRole('button', { name: 'Go' }).click();
+	await expect(dialog.getByRole('heading', { level: 1, name: 'About Me' })).toBeVisible();
+
+	const content = dialog.locator('.ie-content');
+	await expect(content).toContainText('IT Software Developer');
+	await expect(content).toContainText(
+		'software development, application architecture and infrastructure'
+	);
+	await expect(content).toContainText('weightlifting');
+});
+
+test('searches the simulated web and opens a result', async ({ page }) => {
+	await openDesktop(page);
+	await page.getByRole('button', { name: 'Open Internet Explorer' }).dblclick();
+
+	const dialog = page.getByRole('dialog', { name: /Internet Explorer/ });
+	const toolbar = dialog.getByRole('toolbar', { name: 'Browser toolbar' });
+
+	await toolbar.getByRole('button', { name: 'Search' }).click();
+	await expect(dialog.getByRole('heading', { level: 1, name: 'RidwanSeek' })).toBeVisible();
+
+	await dialog.getByLabel('Search RidwanNet:').fill('guestbook');
+	await dialog.locator('.ie-search').getByRole('button', { name: 'Search' }).click();
+
+	await expect(dialog.getByLabel(/Address/)).toHaveValue('search.ridwan.net?q=guestbook');
+	await expect(dialog.locator('.ie-results')).toBeVisible();
+	await dialog.getByRole('button', { name: 'Guestbook', exact: true }).click();
+	await expect(dialog.getByRole('heading', { level: 1, name: 'Guestbook' })).toBeVisible();
+});
+
+test('confirms before opening an external link in a new window', async ({ page }) => {
+	await openDesktop(page);
+	await page.getByRole('button', { name: 'Open Internet Explorer' }).dblclick();
+
+	const dialog = page.getByRole('dialog', { name: /Internet Explorer/ });
+	await dialog.getByLabel(/Address/).fill('www.ridwan.net/links.html');
+	await dialog.locator('.ie-address').getByRole('button', { name: 'Go' }).click();
+	await expect(dialog.getByRole('heading', { level: 1, name: 'Cool Links' })).toBeVisible();
+
+	await page.evaluate(() => {
+		const store = window as unknown as { __opened: string[] };
+		store.__opened = [];
+		window.open = ((url: string) => {
+			store.__opened.push(url);
+			return null;
+		}) as typeof window.open;
+	});
+
+	await dialog.getByRole('link', { name: 'GitHub - where the code lives' }).click();
+
+	const alert = page.getByRole('dialog', { name: 'Security Alert' });
+	await expect(alert).toBeVisible();
+	await expect(alert).toContainText('github.com');
+	await alert.getByRole('button', { name: 'No' }).click();
+	await expect(alert).toHaveCount(0);
+
+	await dialog.getByRole('link', { name: 'GitHub - where the code lives' }).click();
+	await page
+		.getByRole('dialog', { name: 'Security Alert' })
+		.getByRole('button', { name: 'Yes' })
+		.click();
+
+	const opened = await page.evaluate(() => (window as unknown as { __opened: string[] }).__opened);
+	expect(opened).toEqual(['https://github.com/Ridwanprwnto']);
+});
+
+test('opens Internet Explorer from the Run dialog', async ({ page }) => {
+	await openDesktop(page);
+
+	await page.getByRole('button', { name: 'Start' }).click();
+	await page.getByRole('menuitem', { name: 'Run...' }).click();
+	await page.getByLabel('Open:').fill('iexplore');
+	await page.getByRole('button', { name: 'OK' }).click();
+
+	await expect(page.getByRole('dialog', { name: /Internet Explorer/ })).toBeVisible();
+});
+
+test('opens Internet Explorer from the Start menu Programs list', async ({ page }) => {
+	await openDesktop(page);
+
+	await page.getByRole('button', { name: 'Start' }).click();
+	await page.getByRole('menuitem', { name: 'Programs' }).click();
+	await page.getByRole('menuitem', { name: 'Internet Explorer' }).click();
+
+	await expect(page.getByRole('dialog', { name: /Internet Explorer/ })).toBeVisible();
+});
+
 test('opens the Music Player window from the desktop icon', async ({ page }) => {
 	await openDesktop(page);
 
@@ -117,6 +428,129 @@ test('opens the Music Player window from the desktop icon', async ({ page }) => 
 	await expect(dialog.locator('.player-playlist')).toBeVisible();
 	await expect(dialog.getByRole('toolbar', { name: 'Playback controls' })).toBeVisible();
 	await expect(dialog.getByRole('button', { name: 'Play' })).toBeVisible();
+});
+
+test('opens the Video Player with a click-to-load facade', async ({ page }) => {
+	const youtubeRequests: string[] = [];
+	await page.route(
+		(url) => isYouTubeRequest(url),
+		(route) => {
+			youtubeRequests.push(route.request().url());
+			return route.continue();
+		}
+	);
+
+	await openDesktop(page);
+	await page.getByRole('button', { name: 'Open Video Player' }).dblclick();
+
+	const dialog = page.getByRole('dialog', { name: 'Video Player' });
+	await expect(dialog).toBeVisible();
+	await expect(dialog.getByRole('menubar')).toBeVisible();
+	await expect(dialog.getByRole('toolbar', { name: 'Playback controls' })).toBeVisible();
+
+	const rows = dialog.locator('.video-playlist .list-row');
+	await expect(rows).toHaveCount(2);
+	await expect(rows.first()).toContainText('The Backrooms');
+
+	await expect(dialog.locator('.video-facade')).toBeVisible();
+	await expect(dialog.locator('.video-stage iframe')).toHaveCount(0);
+	await expect(dialog.locator('.statusbar')).toContainText('2 video(s)');
+
+	// The facade must not talk to Google before the viewer presses Play.
+	await page.waitForTimeout(600);
+	expect(youtubeRequests).toHaveLength(0);
+});
+
+test('selects a video from the playlist', async ({ page }) => {
+	await openDesktop(page);
+	await page.getByRole('button', { name: 'Open Video Player' }).dblclick();
+
+	const dialog = page.getByRole('dialog', { name: 'Video Player' });
+	const rows = dialog.locator('.video-playlist .list-row');
+	await expect(rows).toHaveCount(2);
+
+	await rows.nth(1).click();
+
+	await expect(rows.nth(1)).toHaveClass(/open/);
+	await expect(rows.nth(0)).not.toHaveClass(/open/);
+	await expect(dialog.locator('.video-facade-title')).toContainText('The Poolrooms');
+});
+
+test('advances the progress bar and supports seek while the video plays', async ({ page }) => {
+	await page.addInitScript({ content: FAKE_YT_PLAYER });
+
+	await openDesktop(page);
+	await page.getByRole('button', { name: 'Open Video Player' }).dblclick();
+
+	const dialog = page.getByRole('dialog', { name: 'Video Player' });
+	await dialog.locator('.video-play').click();
+	await expect(dialog.locator('.video-facade')).toHaveCount(0);
+	await expect(dialog.locator('.statusbar')).toContainText('Ready');
+
+	await dialog.getByRole('button', { name: 'Play', exact: true }).click();
+
+	// Mirrors the real embed: the state event reports Playing even though the
+	// playlist index is unstable — the bar must still advance.
+	await expect(dialog.locator('.statusbar')).toContainText('Playing');
+	await expect(dialog.getByRole('button', { name: 'Pause', exact: true })).toBeEnabled();
+
+	const time = dialog.locator('.video-time');
+	await page.waitForTimeout(1200);
+	const played = (await time.innerText()).split('/')[0].trim();
+	expect(played).not.toBe('0:00');
+
+	const seek = dialog.locator('.player-slider input[type="range"]').first();
+	await seek.evaluate((element) => {
+		const input = element as HTMLInputElement;
+		input.value = '300000';
+		input.dispatchEvent(new Event('input', { bubbles: true }));
+		input.dispatchEvent(new Event('change', { bubbles: true }));
+	});
+
+	// The bar must show the target immediately and must not snap back to the
+	// pre-seek time while the player is still buffering the seek (the fake
+	// only moves the head after 2s).
+	await expect(time).toContainText('5:00', { timeout: 1000 });
+	for (let i = 0; i < 5; i += 1) {
+		await page.waitForTimeout(200);
+		const held = (await time.innerText()).split('/')[0].trim();
+		expect(held.startsWith('5:')).toBe(true);
+	}
+
+	await page.waitForTimeout(1500);
+
+	const after = (await time.innerText()).split('/')[0].trim();
+	expect(after.startsWith('5:')).toBe(true);
+	expect(Number(await seek.inputValue())).toBeGreaterThanOrEqual(300000);
+});
+
+test('fails gracefully when the YouTube player cannot load', async ({ page }) => {
+	await page.route(
+		(url) => isYouTubeRequest(url),
+		(route) => route.abort()
+	);
+
+	await openDesktop(page);
+	await page.getByRole('button', { name: 'Open Video Player' }).dblclick();
+
+	const dialog = page.getByRole('dialog', { name: 'Video Player' });
+	await dialog.locator('.video-play').click();
+
+	await expect(dialog.locator('.video-error')).toBeVisible();
+	await expect(dialog.locator('.video-error')).toContainText('Unable to load the YouTube player.');
+	await expect(dialog.getByRole('button', { name: 'Retry' })).toBeVisible();
+	await expect(dialog.getByRole('button', { name: 'Watch on YouTube' })).toBeVisible();
+});
+
+test('opens the Video Player from the Run dialog', async ({ page }) => {
+	await openDesktop(page);
+
+	await page.getByRole('button', { name: 'Start' }).click();
+	await page.getByRole('menuitem', { name: 'Run...' }).click();
+	await page.getByLabel('Open:').fill('video');
+	await page.getByRole('button', { name: 'OK' }).click();
+
+	await expect(page.getByRole('dialog', { name: 'Video Player' })).toBeVisible();
 });
 
 test('opens the Game Station and shows the three-game library', async ({ page }) => {
@@ -234,6 +668,14 @@ test('launches the pinball table with the keyboard', async ({ page }) => {
 	await expect(power).toHaveAttribute('style', /width: [1-9]/);
 	await page.keyboard.up('Space');
 	await expect(dialog.locator('.pin-status')).toHaveText('Playing');
+
+	const canvasBox = await canvas.boundingBox();
+	const touchBox = await dialog.locator('.pin-touch').boundingBox();
+	expect(canvasBox).not.toBeNull();
+	expect(touchBox).not.toBeNull();
+	const canvasCentre = canvasBox!.x + canvasBox!.width / 2;
+	const touchCentre = touchBox!.x + touchBox!.width / 2;
+	expect(Math.abs(canvasCentre - touchCentre)).toBeLessThan(2);
 });
 
 test('opens the Game Station from the Run dialog', async ({ page }) => {
@@ -245,6 +687,105 @@ test('opens the Game Station from the Run dialog', async ({ page }) => {
 	await page.getByRole('button', { name: 'OK' }).click();
 
 	await expect(page.getByRole('dialog', { name: 'Game Station' })).toBeVisible();
+});
+
+test('opens the MS-DOS Prompt from the desktop icon and shows the boot banner', async ({
+	page
+}) => {
+	await openDesktop(page);
+
+	await page.getByRole('button', { name: 'Open MS-DOS Prompt' }).dblclick();
+
+	const dialog = page.getByRole('dialog', { name: 'MS-DOS Prompt' });
+	await expect(dialog).toBeVisible();
+	await expect(dialog.getByRole('img', { name: 'Ridwan OS 95' })).toBeVisible();
+	await expect(dialog.getByLabel('Terminal command')).toBeFocused();
+});
+
+test('runs slash commands in the MS-DOS Prompt', async ({ page }) => {
+	await openDesktop(page);
+	await page.getByRole('button', { name: 'Open MS-DOS Prompt' }).dblclick();
+
+	const dialog = page.getByRole('dialog', { name: 'MS-DOS Prompt' });
+	const input = dialog.getByLabel('Terminal command');
+	const log = dialog.getByRole('log', { name: 'Terminal output' });
+
+	await input.fill('/help');
+	await input.press('Enter');
+	await expect(log).toContainText('Available commands:');
+	await expect(log).toContainText('/projects');
+
+	await input.fill('/echo hello from 1998');
+	await input.press('Enter');
+	await expect(log).toContainText('hello from 1998');
+
+	await input.fill('/nope');
+	await input.press('Enter');
+	await expect(log).toContainText('Bad command or file name: /nope');
+
+	await input.fill('/about');
+	await input.press('Enter');
+	await expect(log).toContainText('IT Software Developer');
+	await expect(log).toContainText('weightlifting');
+});
+
+test('clears the terminal and recalls history with the arrow keys', async ({ page }) => {
+	await openDesktop(page);
+	await page.getByRole('button', { name: 'Open MS-DOS Prompt' }).dblclick();
+
+	const dialog = page.getByRole('dialog', { name: 'MS-DOS Prompt' });
+	const input = dialog.getByLabel('Terminal command');
+	const log = dialog.getByRole('log', { name: 'Terminal output' });
+
+	await input.fill('/info');
+	await input.press('Enter');
+	await expect(log).toContainText('Ridwan OS 95');
+
+	await input.fill('/clear');
+	await input.press('Enter');
+	await expect(log).toHaveText('');
+
+	await input.press('ArrowUp');
+	await expect(input).toHaveValue('/clear');
+	await input.press('ArrowUp');
+	await expect(input).toHaveValue('/info');
+	await input.press('ArrowDown');
+	await expect(input).toHaveValue('/clear');
+	await input.press('ArrowDown');
+	await expect(input).toHaveValue('');
+});
+
+test('launches apps from the terminal with /open', async ({ page }) => {
+	await openDesktop(page);
+	await page.getByRole('button', { name: 'Open MS-DOS Prompt' }).dblclick();
+
+	const dialog = page.getByRole('dialog', { name: 'MS-DOS Prompt' });
+	const input = dialog.getByLabel('Terminal command');
+
+	await input.fill('/open games');
+	await input.press('Enter');
+	await expect(page.getByRole('dialog', { name: 'Game Station' })).toBeVisible();
+});
+
+test('opens the MS-DOS Prompt from the Run dialog', async ({ page }) => {
+	await openDesktop(page);
+
+	await page.getByRole('button', { name: 'Start' }).click();
+	await page.getByRole('menuitem', { name: 'Run...' }).click();
+	await page.getByLabel('Open:').fill('cmd');
+	await page.getByRole('button', { name: 'OK' }).click();
+
+	await expect(page.getByRole('dialog', { name: 'MS-DOS Prompt' })).toBeVisible();
+});
+
+test('opens the MS-DOS Prompt from the Start menu Programs list', async ({ page }) => {
+	await openDesktop(page);
+
+	await page.getByRole('button', { name: 'Start' }).click();
+	await page.getByRole('menuitem', { name: 'Programs' }).click();
+	await page.getByRole('menuitem', { name: 'MS-DOS Prompt' }).click();
+
+	await expect(page.getByRole('dialog', { name: 'MS-DOS Prompt' })).toBeVisible();
 });
 
 test.describe('mobile layout', () => {
@@ -307,6 +848,71 @@ test.describe('mobile layout', () => {
 		expect(dialogBox).not.toBeNull();
 		expect(hudBox!.x).toBeGreaterThanOrEqual(dialogBox!.x);
 		expect(hudBox!.x + hudBox!.width).toBeLessThanOrEqual(dialogBox!.x + dialogBox!.width);
+	});
+
+	test('keeps Internet Explorer usable on a phone', async ({ page }) => {
+		await openDesktop(page);
+		await page.getByRole('button', { name: 'Start' }).tap();
+		await page.getByRole('menuitem', { name: 'Run...' }).tap();
+		await page.getByLabel('Open:').fill('internet');
+		await page.getByRole('button', { name: 'OK' }).tap();
+
+		const dialog = page.getByRole('dialog', { name: /Internet Explorer/ });
+		await expect(dialog.getByLabel(/Address/)).toBeVisible();
+		await expect(
+			dialog.getByRole('heading', { level: 1, name: "Ridwan's Home Page" })
+		).toBeVisible();
+
+		const box = await dialog.boundingBox();
+		expect(box).not.toBeNull();
+		expect(box!.x).toBeGreaterThanOrEqual(0);
+		expect(box!.y).toBeGreaterThanOrEqual(0);
+		expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+		expect(box!.y + box!.height).toBeLessThanOrEqual(844);
+	});
+
+	test('keeps the MS-DOS Prompt usable on a phone', async ({ page }) => {
+		await openDesktop(page);
+		await page.getByRole('button', { name: 'Start' }).tap();
+		await page.getByRole('menuitem', { name: 'Run...' }).tap();
+		await page.getByLabel('Open:').fill('cmd');
+		await page.getByRole('button', { name: 'OK' }).tap();
+
+		const dialog = page.getByRole('dialog', { name: 'MS-DOS Prompt' });
+		await expect(dialog.getByLabel('Terminal command')).toBeVisible();
+		await expect(dialog.getByRole('img', { name: 'Ridwan OS 95' })).toBeVisible();
+
+		const box = await dialog.boundingBox();
+		expect(box).not.toBeNull();
+		expect(box!.x).toBeGreaterThanOrEqual(0);
+		expect(box!.y).toBeGreaterThanOrEqual(0);
+		expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+		expect(box!.y + box!.height).toBeLessThanOrEqual(844);
+	});
+
+	test('keeps the Video Player usable on a phone', async ({ page }) => {
+		await openDesktop(page);
+		await page.getByRole('button', { name: 'Start' }).tap();
+		await page.getByRole('menuitem', { name: 'Run...' }).tap();
+		await page.getByLabel('Open:').fill('video');
+		await page.getByRole('button', { name: 'OK' }).tap();
+
+		const dialog = page.getByRole('dialog', { name: 'Video Player' });
+		await expect(dialog.locator('.video-stage')).toBeVisible();
+		await expect(dialog.locator('.video-play')).toBeVisible();
+		await expect(dialog.locator('.video-playlist .list-row')).toHaveCount(2);
+
+		const stage = await dialog.locator('.video-stage').boundingBox();
+		expect(stage).not.toBeNull();
+		expect(stage!.x).toBeGreaterThanOrEqual(0);
+		expect(stage!.width).toBeLessThanOrEqual(390);
+
+		const box = await dialog.boundingBox();
+		expect(box).not.toBeNull();
+		expect(box!.x).toBeGreaterThanOrEqual(0);
+		expect(box!.y).toBeGreaterThanOrEqual(0);
+		expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+		expect(box!.y + box!.height).toBeLessThanOrEqual(844);
 	});
 
 	test('keeps game boards scrollable and dialogs inside the viewport', async ({ page }) => {

@@ -5,6 +5,7 @@ import {
 	DROP_TARGETS,
 	LAUNCH_VELOCITY,
 	LEFT_FLIPPER,
+	PLAYFIELD_CENTER_X,
 	RIGHT_FLIPPER,
 	SLINGSHOTS,
 	SPAWN_POINT,
@@ -55,6 +56,28 @@ describe('pinball-table', () => {
 				expect(distance).toBeGreaterThan(BUMPERS[i].radius + BUMPERS[j].radius + BALL_RADIUS * 2);
 			}
 		}
+	});
+
+	it('keeps the hardware symmetric around the playfield centre', () => {
+		const centre = PLAYFIELD_CENTER_X;
+
+		const [top, left, right] = [...BUMPERS].sort((a, b) => a.y - b.y);
+		expect(top.x).toBeCloseTo(centre, 6);
+		expect(left.x + right.x).toBeCloseTo(centre * 2, 6);
+
+		const bankLeft = DROP_TARGETS[0].x;
+		const bankRight = DROP_TARGETS[DROP_TARGETS.length - 1].x + DROP_TARGETS[0].w;
+		expect((bankLeft + bankRight) / 2).toBeCloseTo(centre, 6);
+
+		SLINGSHOTS.forEach((slingshot, index) => {
+			const mirror = SLINGSHOTS[SLINGSHOTS.length - 1 - index];
+			expect((slingshot.x1 + mirror.x1) / 2).toBeCloseTo(centre, 6);
+			expect((slingshot.x2 + mirror.x2) / 2).toBeCloseTo(centre, 6);
+		});
+
+		const leftTip = flipperTip(LEFT_FLIPPER, LEFT_FLIPPER.restAngle);
+		const rightTip = flipperTip(RIGHT_FLIPPER, RIGHT_FLIPPER.restAngle);
+		expect((leftTip.x + rightTip.x) / 2).toBeCloseTo(centre, 6);
 	});
 
 	it('keeps the drop target bank inside the playfield and evenly spaced', () => {

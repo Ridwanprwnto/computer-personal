@@ -5,6 +5,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { desktop } from '#lib/stores/desktop.svelte';
+	import { browserStore } from '#lib/stores/browser.svelte';
 	import { settings, wallpaperColors } from '#lib/stores/settings.svelte';
 	import { player } from '#lib/stores/player.svelte';
 	import { playSound, playStartupOnce } from '#lib/utils/sounds';
@@ -191,6 +192,12 @@
 			case 'mediaplayer':
 				openApp('player');
 				break;
+			case 'video':
+			case 'videos':
+			case 'youtube':
+			case 'yt':
+				openApp('video');
+				break;
 			case 'games':
 			case 'game':
 			case 'arcade':
@@ -198,10 +205,32 @@
 			case 'gamestation':
 				openApp('games');
 				break;
+			case 'internet':
+			case 'ie':
+			case 'iexplore':
+			case 'browser':
+			case 'web':
+			case 'www':
+				openApp('internet');
+				break;
+			case 'cmd':
+			case 'command':
+			case 'terminal':
+			case 'console':
+			case 'dos':
+			case 'msdos':
+			case 'shell':
+				openApp('terminal');
+				break;
 			case 'shutdown':
 				shutdownOpen = true;
 				break;
 			default:
+				if (/^[a-z][a-z0-9+.-]*:/i.test(command) || command.includes('.')) {
+					browserStore.requestUrl(command);
+					openApp('internet');
+					break;
+				}
 				showError(
 					`Cannot find the file '${command}' (or one of its components). Make sure the path and filename are correct and that all required libraries are available.`
 				);

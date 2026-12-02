@@ -8,7 +8,10 @@
 	import DisplayProperties from '#lib/components/apps/DisplayProperties.svelte';
 	import FindApp from '#lib/components/apps/FindApp.svelte';
 	import MediaPlayerApp from '#lib/components/apps/MediaPlayerApp.svelte';
+	import VideoPlayerApp from '#lib/components/apps/VideoPlayerApp.svelte';
 	import GameStationApp from '#lib/components/apps/GameStationApp.svelte';
+	import InternetExplorerApp from '#lib/components/apps/InternetExplorerApp.svelte';
+	import TerminalApp from '#lib/components/apps/TerminalApp.svelte';
 
 	let { posts = [] }: { posts?: BlogPostMeta[] } = $props();
 </script>
@@ -28,8 +31,14 @@
 				<FindApp {posts} />
 			{:else if win.id === 'player'}
 				<MediaPlayerApp />
+			{:else if win.id === 'video'}
+				<VideoPlayerApp />
 			{:else if win.id === 'games'}
 				<GameStationApp />
+			{:else if win.id === 'internet'}
+				<InternetExplorerApp />
+			{:else if win.id === 'terminal'}
+				<TerminalApp />
 			{:else if win.id === 'error'}
 				<div style="padding: 16px; display: flex; gap: 12px;">
 					<p style="margin: 0;">This program has performed an illegal operation.</p>

@@ -12,6 +12,8 @@ export const FLIPPER_MAX_ANGULAR_VELOCITY = 0.32;
 export const LAUNCH_VELOCITY = { x: -1.5, y: -22 };
 export const DRAIN_Y = TABLE_HEIGHT + 10;
 export const SPAWN_POINT = { x: 305, y: 500 };
+/** Horizontal axis every playfield element is symmetric around. */
+export const PLAYFIELD_CENTER_X = 145;
 
 export const CATEGORY_TABLE = 0x0001;
 export const CATEGORY_BALL = 0x0002;
@@ -61,36 +63,36 @@ export const WALLS: readonly WallRect[] = [
 
 export const SLOPES: readonly Slope[] = [
 	{ x1: 286, y1: 8, x2: 316, y2: 26, thickness: 16 },
-	{ x1: 8, y1: 430, x2: 85, y2: 500, thickness: 16 },
-	{ x1: 286, y1: 430, x2: 210, y2: 500, thickness: 16 }
+	{ x1: 8, y1: 430, x2: 83, y2: 500, thickness: 16 },
+	{ x1: 282, y1: 430, x2: 207, y2: 500, thickness: 16 }
 ];
 
 export const SLINGSHOTS: readonly Slope[] = [
-	{ x1: 50, y1: 382, x2: 88, y2: 424, thickness: 12 },
-	{ x1: 274, y1: 382, x2: 236, y2: 424, thickness: 12 }
+	{ x1: 33, y1: 382, x2: 71, y2: 424, thickness: 12 },
+	{ x1: 257, y1: 382, x2: 219, y2: 424, thickness: 12 }
 ];
 
 export const DROP_TARGETS: readonly WallRect[] = [
-	{ x: 100, y: 250, w: 36, h: 10 },
-	{ x: 144, y: 250, w: 36, h: 10 },
-	{ x: 188, y: 250, w: 36, h: 10 }
+	{ x: 83, y: 238, w: 36, h: 10 },
+	{ x: 127, y: 238, w: 36, h: 10 },
+	{ x: 171, y: 238, w: 36, h: 10 }
 ];
 
 export const BUMPERS: readonly BumperDef[] = [
-	{ x: 162, y: 82, radius: 16 },
-	{ x: 118, y: 126, radius: 15 },
-	{ x: 206, y: 126, radius: 15 }
+	{ x: 145, y: 86, radius: 15 },
+	{ x: 97, y: 130, radius: 15 },
+	{ x: 193, y: 130, radius: 15 }
 ];
 
 export const LEFT_FLIPPER: FlipperDef = {
-	pivot: { x: 85, y: 500 },
+	pivot: { x: 83, y: 500 },
 	length: 60,
 	restAngle: 35 * DEG,
 	raisedAngle: -25 * DEG
 };
 
 export const RIGHT_FLIPPER: FlipperDef = {
-	pivot: { x: 210, y: 500 },
+	pivot: { x: 207, y: 500 },
 	length: 60,
 	restAngle: 145 * DEG,
 	raisedAngle: 205 * DEG

@@ -24,6 +24,7 @@
 		LAUNCH_CHARGE_MS,
 		LAUNCH_VELOCITY,
 		LEFT_FLIPPER,
+		PLAYFIELD_CENTER_X,
 		RIGHT_FLIPPER,
 		SLINGSHOTS,
 		SLINGSHOT_SCORE,
@@ -37,7 +38,8 @@
 		flipperTarget,
 		isDrained,
 		type FlipperDef,
-		type Slope
+		type Slope,
+		type WallRect
 	} from '#lib/games/pinball-table';
 	import {
 		BALL_SAVE_WINDOW_MS,
@@ -91,6 +93,7 @@
 	let slingshotBodies: MatterBody[] = [];
 	let targetBodies: MatterBody[] = [];
 	let flash: { index: number; until: number } | null = null;
+	let slingFlash: { index: number; until: number } | null = null;
 	let raf = 0;
 	let accumulator = 0;
 	let lastTime = 0;
@@ -258,6 +261,8 @@
 	}
 
 	function hitSlingshot(body: MatterBody, now: number) {
+		const index = slingshotBodies.indexOf(body);
+		if (index >= 0) slingFlash = { index, until: now + 150 };
 		registerHit(SLINGSHOT_SCORE, ball!.position.x, ball!.position.y, now);
 		kickBall(body, 5);
 		playSound('sling');
@@ -319,6 +324,7 @@
 		status = 'ready';
 		combo = 0;
 		flash = null;
+		slingFlash = null;
 		cancelCharge();
 		ballSaveAvailable = false;
 		ballSaveUntil = 0;
@@ -355,10 +361,39 @@
 		ctx.roundRect(0, -5, flipper.length, 10, 5);
 		ctx.fill();
 		ctx.stroke();
+		ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+		ctx.beginPath();
+		ctx.roundRect(2, -4, flipper.length - 6, 3, 1.5);
+		ctx.fill();
 		ctx.restore();
+
+		ctx.beginPath();
+		ctx.arc(flipper.pivot.x, flipper.pivot.y, 4, 0, Math.PI * 2);
+		ctx.fillStyle = '#b0b0b0';
+		ctx.fill();
+		ctx.strokeStyle = '#404040';
+		ctx.lineWidth = 1;
+		ctx.stroke();
 	}
 
-	function drawBar(ctx: CanvasRenderingContext2D, slope: Slope, fill: string, stroke?: string) {
+	function drawWall(ctx: CanvasRenderingContext2D, wall: WallRect) {
+		ctx.fillStyle = '#707070';
+		ctx.fillRect(wall.x, wall.y, wall.w, wall.h);
+		ctx.fillStyle = '#b0b0b0';
+		ctx.fillRect(wall.x, wall.y, wall.w, 1);
+		ctx.fillRect(wall.x, wall.y, 1, wall.h);
+		ctx.fillStyle = '#404040';
+		ctx.fillRect(wall.x, wall.y + wall.h - 1, wall.w, 1);
+		ctx.fillRect(wall.x + wall.w - 1, wall.y, 1, wall.h);
+	}
+
+	function drawBar(
+		ctx: CanvasRenderingContext2D,
+		slope: Slope,
+		fill: string,
+		stroke?: string,
+		highlight?: string
+	) {
 		const cx = (slope.x1 + slope.x2) / 2;
 		const cy = (slope.y1 + slope.y2) / 2;
 		const length = Math.hypot(slope.x2 - slope.x1, slope.y2 - slope.y1);
@@ -373,58 +408,244 @@
 			ctx.lineWidth = 1;
 			ctx.strokeRect(-length / 2, -slope.thickness / 2, length, slope.thickness);
 		}
+		if (highlight) {
+			ctx.fillStyle = highlight;
+			ctx.fillRect(-length / 2 + 1, -slope.thickness / 2 + 1, length - 2, 1.5);
+		}
 		ctx.restore();
+	}
+
+	function drawSlingshot(ctx: CanvasRenderingContext2D, slope: Slope, lit: boolean) {
+		const cx = (slope.x1 + slope.x2) / 2;
+		const cy = (slope.y1 + slope.y2) / 2;
+		const length = Math.hypot(slope.x2 - slope.x1, slope.y2 - slope.y1);
+		const angle = Math.atan2(slope.y2 - slope.y1, slope.x2 - slope.x1);
+		const half = slope.thickness / 2;
+		ctx.save();
+		ctx.translate(cx, cy);
+		ctx.rotate(angle);
+		ctx.fillStyle = '#d00000';
+		ctx.fillRect(-length / 2, -half, length, slope.thickness);
+		ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+		ctx.fillRect(-length / 2 + 4, -half + 2, length - 8, 2);
+		ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+		ctx.fillRect(-length / 2 + 4, half - 4, length - 8, 2);
+		ctx.strokeStyle = '#500000';
+		ctx.lineWidth = 1;
+		ctx.strokeRect(-length / 2, -half, length, slope.thickness);
+		for (const side of [-1, 1]) {
+			ctx.beginPath();
+			ctx.arc((length / 2 - 4) * side, 0, 2.5, 0, Math.PI * 2);
+			ctx.fillStyle = '#ffff00';
+			ctx.fill();
+			ctx.strokeStyle = '#606000';
+			ctx.stroke();
+		}
+		if (lit) {
+			ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+			ctx.fillRect(-length / 2, -half, length, slope.thickness);
+		}
+		ctx.restore();
+	}
+
+	function drawChevron(
+		ctx: CanvasRenderingContext2D,
+		x: number,
+		y: number,
+		up: boolean,
+		color: string
+	) {
+		ctx.strokeStyle = color;
+		ctx.lineWidth = 2;
+		ctx.beginPath();
+		if (up) {
+			ctx.moveTo(x - 5, y + 4);
+			ctx.lineTo(x, y - 3);
+			ctx.lineTo(x + 5, y + 4);
+		} else {
+			ctx.moveTo(x - 5, y - 3);
+			ctx.lineTo(x, y + 4);
+			ctx.lineTo(x + 5, y - 3);
+		}
+		ctx.stroke();
 	}
 
 	function draw(now: number) {
 		const ctx = canvas?.getContext('2d');
 		if (!ctx) return;
 
+		const centre = PLAYFIELD_CENTER_X;
+		const playLeft = 8;
+		const playRight = 282;
+		const laneLeft = 294;
+		const laneRight = 316;
+
 		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-		ctx.fillStyle = '#ffffff';
+
+		// Cabinet shell, playfield plate and launch lane plate.
+		ctx.fillStyle = '#c0c0c0';
 		ctx.fillRect(0, 0, TABLE_WIDTH, TABLE_HEIGHT);
 
-		ctx.fillStyle = '#808080';
-		for (const wall of WALLS) ctx.fillRect(wall.x, wall.y, wall.w, wall.h);
+		const plate = ctx.createLinearGradient(0, 8, 0, TABLE_HEIGHT);
+		plate.addColorStop(0, '#f7f7f7');
+		plate.addColorStop(0.6, '#ececec');
+		plate.addColorStop(1, '#dedede');
+		ctx.fillStyle = plate;
+		ctx.fillRect(playLeft, 8, playRight - playLeft, TABLE_HEIGHT - 8);
 
-		for (const slope of SLOPES) drawBar(ctx, slope, '#808080');
+		ctx.fillStyle = '#d8d8d8';
+		ctx.fillRect(laneLeft, 8, laneRight - laneLeft, TABLE_HEIGHT - 8);
 
-		for (const slingshot of SLINGSHOTS) drawBar(ctx, slingshot, '#d00000', '#500000');
+		// Painted zones.
+		ctx.fillStyle = 'rgba(0, 0, 128, 0.05)';
+		ctx.fillRect(playLeft, 8, playRight - playLeft, 152);
+		ctx.fillStyle = 'rgba(240, 192, 0, 0.08)';
+		ctx.fillRect(playLeft, 200, playRight - playLeft, 92);
+		ctx.fillStyle = 'rgba(208, 0, 0, 0.06)';
+		ctx.fillRect(playLeft, 440, playRight - playLeft, TABLE_HEIGHT - 440);
+
+		// Dot texture.
+		ctx.fillStyle = 'rgba(0, 0, 128, 0.07)';
+		for (let y = 28; y < TABLE_HEIGHT - 12; y += 24) {
+			for (let x = playLeft + 12; x < playRight - 8; x += 24) {
+				ctx.beginPath();
+				ctx.arc(x, y, 1.2, 0, Math.PI * 2);
+				ctx.fill();
+			}
+		}
+
+		// Zone separators.
+		ctx.save();
+		ctx.setLineDash([6, 5]);
+		ctx.strokeStyle = 'rgba(0, 0, 128, 0.28)';
+		ctx.lineWidth = 1;
+		for (const y of [160, 292, 440]) {
+			ctx.beginPath();
+			ctx.moveTo(playLeft + 4, y + 0.5);
+			ctx.lineTo(playRight - 4, y + 0.5);
+			ctx.stroke();
+		}
+		ctx.restore();
+
+		// Playfield decals.
+		ctx.save();
+		ctx.setLineDash([4, 4]);
+		ctx.strokeStyle = 'rgba(0, 0, 128, 0.35)';
+		ctx.lineWidth = 1;
+		ctx.beginPath();
+		ctx.roundRect(centre - 74, 62, 148, 100, 18);
+		ctx.stroke();
+		ctx.restore();
+
+		drawChevron(ctx, 70, 452, false, 'rgba(208, 0, 0, 0.5)');
+		drawChevron(ctx, 70, 468, false, 'rgba(208, 0, 0, 0.5)');
+		drawChevron(ctx, 220, 452, false, 'rgba(208, 0, 0, 0.5)');
+		drawChevron(ctx, 220, 468, false, 'rgba(208, 0, 0, 0.5)');
+
+		for (const y of [150, 210, 270]) {
+			drawChevron(ctx, 305, y, true, 'rgba(0, 0, 128, 0.4)');
+		}
+
+		// Plunger at the bottom of the launch lane.
+		const pull = charging ? charge * 14 : 0;
+		const capY = 514 + pull;
+		ctx.strokeStyle = '#606060';
+		ctx.lineWidth = 1.5;
+		ctx.beginPath();
+		const springTop = capY + 6;
+		const springBottom = 538;
+		const coils = 5;
+		ctx.moveTo(305, springTop);
+		for (let i = 1; i <= coils * 2; i++) {
+			const t = i / (coils * 2);
+			const y = springTop + (springBottom - springTop) * t;
+			ctx.lineTo(i === coils * 2 ? 305 : 305 + (i % 2 === 1 ? 4 : -4), y);
+		}
+		ctx.stroke();
+		ctx.fillStyle = '#a0a0a0';
+		ctx.strokeStyle = '#404040';
+		ctx.lineWidth = 1;
+		ctx.beginPath();
+		ctx.roundRect(298, capY, 14, 6, 2);
+		ctx.fill();
+		ctx.stroke();
+
+		// Hardware.
+		for (const wall of WALLS) drawWall(ctx, wall);
+
+		for (const slope of SLOPES) {
+			drawBar(ctx, slope, '#909090', '#404040', 'rgba(255, 255, 255, 0.55)');
+		}
+
+		SLINGSHOTS.forEach((slingshot, index) => {
+			drawSlingshot(ctx, slingshot, slingFlash?.index === index && now < slingFlash.until);
+		});
 
 		ctx.textAlign = 'center';
 		ctx.textBaseline = 'middle';
-		ctx.fillStyle = '#404040';
-		ctx.font = '8px monospace';
-		ctx.fillText('DROP TARGETS', TABLE_WIDTH / 2, DROP_TARGETS[0].y - 8);
+		ctx.font = 'bold 8px monospace';
+		ctx.fillStyle = 'rgba(0, 0, 128, 0.85)';
+		ctx.fillText('DROP TARGETS', centre, DROP_TARGETS[0].y - 9);
+
 		DROP_TARGETS.forEach((target, index) => {
 			const down = targetDown[index];
-			const height = down ? 5 : target.h;
-			const y = target.y + (down ? 5 : 0);
-			ctx.fillStyle = down ? '#808080' : '#f0c000';
-			ctx.fillRect(target.x, y, target.w, height);
+			ctx.fillStyle = '#404040';
+			ctx.fillRect(target.x, target.y, target.w, target.h);
+			if (down) {
+				ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
+				ctx.lineWidth = 1;
+				ctx.strokeRect(target.x + 0.5, target.y + 0.5, target.w - 1, 4);
+				return;
+			}
+			ctx.fillStyle = '#f0c000';
+			ctx.fillRect(target.x, target.y, target.w, target.h);
+			ctx.fillStyle = '#fff4a0';
+			ctx.fillRect(target.x + 1, target.y + 1, target.w - 2, 3);
+			ctx.fillStyle = '#a08000';
+			ctx.fillRect(target.x + 1, target.y + target.h - 3, target.w - 2, 2);
 			ctx.strokeStyle = '#000000';
 			ctx.lineWidth = 1;
-			ctx.strokeRect(target.x, y, target.w, height);
-			if (!down) {
-				ctx.fillStyle = '#fff4a0';
-				ctx.fillRect(target.x + 2, y + 2, target.w - 4, 2);
-			}
+			ctx.strokeRect(target.x + 0.5, target.y + 0.5, target.w - 1, target.h - 1);
+			ctx.font = '8px monospace';
+			ctx.fillStyle = '#404040';
+			ctx.fillText('250', target.x + target.w / 2, target.y + target.h + 8);
 		});
 
+		const bumperCaps = ['#c00000', '#000080', '#008000'];
 		BUMPERS.forEach((bumper, index) => {
 			const flashing = flash?.index === index && now < flash.until;
 			const radius = bumper.radius + (flashing ? 3 : 0);
+
+			ctx.beginPath();
+			ctx.arc(bumper.x, bumper.y, radius + 7, 0, Math.PI * 2);
+			ctx.strokeStyle = flashing ? 'rgba(255, 255, 0, 0.9)' : 'rgba(0, 0, 128, 0.3)';
+			ctx.lineWidth = flashing ? 3 : 1;
+			ctx.stroke();
+
 			ctx.beginPath();
 			ctx.arc(bumper.x, bumper.y, radius, 0, Math.PI * 2);
 			ctx.fillStyle = flashing ? '#ffff00' : '#d8d8d8';
 			ctx.fill();
 			ctx.lineWidth = 3;
-			ctx.strokeStyle = flashing ? '#ff0000' : '#800000';
+			ctx.strokeStyle = flashing ? '#ff0000' : '#606060';
 			ctx.stroke();
+
 			ctx.beginPath();
-			ctx.arc(bumper.x, bumper.y, radius * 0.4, 0, Math.PI * 2);
-			ctx.fillStyle = flashing ? '#ff0000' : '#c00000';
+			ctx.arc(bumper.x, bumper.y, radius * 0.55, 0, Math.PI * 2);
+			ctx.fillStyle = flashing ? '#ff0000' : bumperCaps[index % bumperCaps.length];
 			ctx.fill();
+			ctx.lineWidth = 1;
+			ctx.strokeStyle = '#000000';
+			ctx.stroke();
+
+			ctx.beginPath();
+			ctx.arc(bumper.x - radius * 0.3, bumper.y - radius * 0.3, radius * 0.22, 0, Math.PI * 2);
+			ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+			ctx.fill();
+
+			ctx.font = 'bold 8px monospace';
+			ctx.fillStyle = 'rgba(64, 64, 64, 0.9)';
+			ctx.fillText('100', bumper.x, bumper.y + radius + 9);
 		});
 
 		if (leftFlipperBody) drawFlipper(ctx, LEFT_FLIPPER, leftFlipperBody.angle);
@@ -442,16 +663,27 @@
 		if (ball) {
 			const { x, y } = ball.position;
 			ctx.beginPath();
+			ctx.arc(x + 2, y + 3, BALL_RADIUS, 0, Math.PI * 2);
+			ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
+			ctx.fill();
+			const chrome = ctx.createRadialGradient(
+				x - BALL_RADIUS * 0.35,
+				y - BALL_RADIUS * 0.4,
+				1,
+				x,
+				y,
+				BALL_RADIUS
+			);
+			chrome.addColorStop(0, '#ffffff');
+			chrome.addColorStop(0.4, '#d8d8d8');
+			chrome.addColorStop(1, '#6a6a6a');
+			ctx.beginPath();
 			ctx.arc(x, y, BALL_RADIUS, 0, Math.PI * 2);
-			ctx.fillStyle = '#808080';
+			ctx.fillStyle = chrome;
 			ctx.fill();
 			ctx.lineWidth = 1;
 			ctx.strokeStyle = '#202020';
 			ctx.stroke();
-			ctx.beginPath();
-			ctx.arc(x - BALL_RADIUS * 0.3, y - BALL_RADIUS * 0.3, BALL_RADIUS * 0.3, 0, Math.PI * 2);
-			ctx.fillStyle = '#e8e8e8';
-			ctx.fill();
 		}
 
 		ctx.textAlign = 'center';
@@ -461,28 +693,39 @@
 			const remaining = popup.until - now;
 			if (remaining <= 0) continue;
 			const age = 900 - remaining;
+			const y = popup.y - age * 0.035;
 			ctx.globalAlpha = Math.min(1, remaining / 450);
+			ctx.lineWidth = 3;
+			ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+			ctx.strokeText(popup.text, popup.x, y);
 			ctx.fillStyle = '#000080';
-			ctx.fillText(popup.text, popup.x, popup.y - age * 0.035);
+			ctx.fillText(popup.text, popup.x, y);
 		}
 		ctx.globalAlpha = 1;
 
 		if (toast && now < toast.until) {
+			const boxX = playLeft + 16;
+			const boxW = playRight - playLeft - 32;
 			ctx.fillStyle = 'rgba(0, 0, 128, 0.9)';
-			ctx.fillRect(44, 330, TABLE_WIDTH - 88, 26);
+			ctx.fillRect(boxX, 330, boxW, 26);
+			ctx.strokeStyle = '#ffffff';
+			ctx.lineWidth = 1;
+			ctx.strokeRect(boxX + 0.5, 330.5, boxW - 1, 25);
 			ctx.fillStyle = '#ffffff';
 			ctx.font = 'bold 11px monospace';
-			ctx.fillText(toast.text, TABLE_WIDTH / 2, 343);
+			ctx.fillText(toast.text, centre, 343);
 		}
 
 		if (status === 'ready' && ball) {
-			ctx.fillStyle = '#000080';
-			ctx.font = 'bold 12px monospace';
-			ctx.fillText(
-				charging ? `POWER ${Math.round(charge * 100)}%` : 'HOLD SPACE',
-				TABLE_WIDTH / 2,
-				TABLE_HEIGHT - 30
-			);
+			const label = charging ? `POWER ${Math.round(charge * 100)}%` : 'HOLD SPACE';
+			ctx.font = 'bold 10px monospace';
+			const width = ctx.measureText(label).width + 14;
+			ctx.fillStyle = charging ? 'rgba(208, 0, 0, 0.9)' : 'rgba(0, 0, 128, 0.8)';
+			ctx.beginPath();
+			ctx.roundRect(centre - width / 2, 462, width, 16, 3);
+			ctx.fill();
+			ctx.fillStyle = '#ffffff';
+			ctx.fillText(label, centre, 470);
 		}
 	}
 
@@ -517,6 +760,7 @@
 		}
 
 		if (flash && now >= flash.until) flash = null;
+		if (slingFlash && now >= slingFlash.until) slingFlash = null;
 		draw(now);
 		raf = status === 'over' ? 0 : requestAnimationFrame(frame);
 	}
