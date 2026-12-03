@@ -11,7 +11,7 @@ const SEEK_TOLERANCE_MS = 1500;
 class VideoPlayerStore {
 	status = $state<VideoPlayerStatus>('idle');
 	errorMessage = $state<string | null>(null);
-	videos = $state<VideoItem[]>(videoConfig.items);
+	videos = $state<VideoItem[]>(videoConfig.items.map((video) => ({ ...video })));
 	currentIndex = $state(0);
 	isPlaying = $state(false);
 	positionMs = $state(0);
@@ -23,6 +23,7 @@ class VideoPlayerStore {
 	/** Non-reactive player handle managed by VideoPlayerApp. */
 	player: YouTubePlayer | null = null;
 	private pendingPlay = false;
+	private refreshPromise: Promise<void> | null = null;
 
 	/**
 	 * Seek lock. `seekTo` is asynchronous, so the next poll would read the
@@ -132,6 +133,76 @@ class VideoPlayerStore {
 		this.requested = true;
 	}
 
+	/**
+	 * Loads the live playlist from our own server endpoint. The static config is
+	 * only a fallback, so videos added on YouTube appear on the next refresh.
+	 */
+	refreshVideos(): Promise<void> {
+		if (!this.refreshPromise) {
+			this.refreshPromise = this.fetchVideos().finally(() => {
+				this.refreshPromise = null;
+			});
+		}
+		return this.refreshPromise;
+	}
+
+	private async fetchVideos(): Promise<void> {
+		try {
+			const response = await fetch('/api/videos', { headers: { accept: 'application/json' } });
+			if (!response.ok) return;
+
+			const data = (await response.json()) as { items?: VideoItem[] };
+			if (!Array.isArray(data.items) || data.items.length === 0) return;
+
+			this.applyVideos(data.items);
+		} catch {
+			// Keep the fallback list; playback must still work if the feed is down.
+		}
+	}
+
+	private applyVideos(items: VideoItem[]): void {
+		const currentId = this.videos[this.currentIndex]?.videoId;
+		const knownDurations = new Map(this.videos.map((video) => [video.videoId, video.durationMs]));
+		const previousIds = this.videos.map((video) => video.videoId).join('|');
+
+		const videos = items
+			.filter((video) => typeof video?.videoId === 'string' && video.videoId.length > 0)
+			.map((video) => ({
+				...video,
+				title: video.title?.trim() || 'Untitled video',
+				channel: video.channel?.trim() || 'YouTube',
+				durationMs:
+					video.durationMs > 0 ? video.durationMs : (knownDurations.get(video.videoId) ?? 0)
+			}));
+
+		if (videos.length === 0) return;
+
+		const index = Math.max(
+			0,
+			videos.findIndex((video) => video.videoId === currentId)
+		);
+		const changed = videos.map((video) => video.videoId).join('|') !== previousIds;
+
+		this.videos = videos;
+		this.currentIndex = index;
+		this.durationMs = videos[index]?.durationMs ?? 0;
+		this.clearSeekLock();
+
+		if (changed) this.syncPlayerPlaylist();
+	}
+
+	private syncPlayerPlaylist(): void {
+		if (!this.player || this.status !== 'ready') return;
+		try {
+			this.player.cuePlaylist(
+				this.videos.map((video) => video.videoId),
+				this.currentIndex
+			);
+		} catch {
+			// Older embeds may reject the cue; keep the current playback.
+		}
+	}
+
 	beginLoading() {
 		this.status = 'loading';
 		this.errorMessage = null;
@@ -174,6 +245,9 @@ class VideoPlayerStore {
 		switch (state) {
 			case playerStates.playing:
 				this.isPlaying = true;
+				// The player may auto-advance to the next video before the ended
+				// event exposed it, so follow whatever actually started playing.
+				this.syncIndex();
 				this.syncFromPlayer();
 				break;
 			case playerStates.paused:
@@ -234,7 +308,14 @@ class VideoPlayerStore {
 			this.isPlaying = true;
 		}
 
-		if (duration > 0) this.durationMs = Math.round(duration * 1000);
+		if (duration > 0) {
+			const nextDuration = Math.round(duration * 1000);
+			this.durationMs = nextDuration;
+
+			// Fill the playlist row for videos whose duration the feed omitted.
+			const video = this.videos[this.currentIndex];
+			if (video && video.durationMs !== nextDuration) video.durationMs = nextDuration;
+		}
 
 		// A seek is still settling: keep the requested target on the bar instead
 		// of snapping back to the pre-seek position.
@@ -253,8 +334,10 @@ class VideoPlayerStore {
 	}
 
 	/**
-	 * Follows the playlist only when the player reports a finished video.
-	 * Reading the index on every poll used to snap the playhead back to zero.
+	 * Follows the video the player is actually on. Called when a video ends and
+	 * when playback starts; the ended event can still report the old video while
+	 * the player has already auto-advanced, so the playing event is the reliable
+	 * moment to move the playlist highlight.
 	 */
 	private syncIndex() {
 		const player = this.player;
@@ -270,7 +353,8 @@ class VideoPlayerStore {
 		const index = this.videos.findIndex((video) => video.videoId === videoId);
 		if (index >= 0 && index !== this.currentIndex) {
 			this.currentIndex = index;
-			this.durationMs = this.videos[index].durationMs;
+			const duration = this.videos[index].durationMs;
+			if (duration > 0) this.durationMs = duration;
 		}
 	}
 
@@ -298,6 +382,7 @@ class VideoPlayerStore {
 		this.status = 'idle';
 		this.errorMessage = null;
 		this.isPlaying = false;
+		this.videos = videoConfig.items.map((video) => ({ ...video }));
 		this.currentIndex = 0;
 		this.positionMs = 0;
 		this.durationMs = this.videos[0]?.durationMs ?? 0;

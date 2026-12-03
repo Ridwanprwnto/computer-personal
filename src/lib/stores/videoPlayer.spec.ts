@@ -33,6 +33,7 @@ describe('videoPlayer store', () => {
 
 	afterEach(() => {
 		vi.useRealTimers();
+		vi.unstubAllGlobals();
 	});
 
 	it('starts idle with the configured playlist', () => {
@@ -235,7 +236,7 @@ describe('videoPlayer store', () => {
 		expect(videoPlayer.positionMs).toBe(0);
 	});
 
-	it('does not let a playlist index change reset the playhead while polling', () => {
+	it('follows the playlist while playing without resetting the playhead', () => {
 		const player = createMockPlayer();
 		player.getCurrentTime = vi.fn(() => 120);
 		player.getVideoData = vi.fn(() => ({ video_id: videoConfig.items[1].videoId }));
@@ -245,7 +246,7 @@ describe('videoPlayer store', () => {
 		videoPlayer.handleStateChange(playerStates.playing);
 
 		expect(videoPlayer.positionMs).toBe(120000);
-		expect(videoPlayer.currentIndex).toBe(0);
+		expect(videoPlayer.currentIndex).toBe(1);
 		expect(videoPlayer.isPlaying).toBe(true);
 	});
 
@@ -262,6 +263,27 @@ describe('videoPlayer store', () => {
 		expect(videoPlayer.isPlaying).toBe(false);
 	});
 
+	it('moves the highlight when the player auto-advances on the playing event', () => {
+		const player = createMockPlayer();
+		player.getVideoData = vi.fn(() => ({ video_id: videoConfig.items[0].videoId }));
+		videoPlayer.attach(player);
+		videoPlayer.setReady(player);
+
+		// Real embeds still report the finished video when `ended` fires.
+		videoPlayer.handleStateChange(playerStates.ended);
+		expect(videoPlayer.currentIndex).toBe(0);
+
+		// The next video has actually started, so the highlight must follow it.
+		player.getVideoData = vi.fn(() => ({ video_id: videoConfig.items[1].videoId }));
+		player.getDuration = vi.fn(() => videoConfig.items[1].durationMs / 1000);
+		videoPlayer.handleStateChange(playerStates.playing);
+
+		expect(videoPlayer.currentIndex).toBe(1);
+		expect(videoPlayer.currentVideo?.videoId).toBe(videoConfig.items[1].videoId);
+		expect(videoPlayer.isPlaying).toBe(true);
+		expect(videoPlayer.durationMs).toBe(videoConfig.items[1].durationMs);
+	});
+
 	it('reads time and duration from the player while polling', () => {
 		const player = createMockPlayer();
 		player.getCurrentTime = vi.fn(() => 120);
@@ -273,6 +295,7 @@ describe('videoPlayer store', () => {
 
 		expect(videoPlayer.positionMs).toBe(120000);
 		expect(videoPlayer.durationMs).toBe(640000);
+		expect(videoPlayer.videos[0].durationMs).toBe(640000);
 	});
 
 	it('keeps the paused playhead while polling', () => {
@@ -327,5 +350,48 @@ describe('videoPlayer store', () => {
 		expect(videoPlayer.requested).toBe(false);
 		expect(videoPlayer.player).toBeNull();
 		expect(videoPlayer.isPlaying).toBe(false);
+	});
+
+	it('refreshes the playlist from the server and keeps the selection', async () => {
+		videoPlayer.select(1);
+
+		const fetchMock = vi.fn(
+			() =>
+				new Response(
+					JSON.stringify({
+						items: [
+							{ videoId: 'aaaaaaaaaaa', title: 'A', channel: 'Channel', durationMs: 0 },
+							{
+								videoId: videoConfig.items[1].videoId,
+								title: 'B',
+								channel: 'Channel',
+								durationMs: 0
+							},
+							{ videoId: 'bbbbbbbbbbb', title: 'C', channel: 'Channel', durationMs: 0 }
+						]
+					}),
+					{ status: 200, headers: { 'content-type': 'application/json' } }
+				)
+		);
+		vi.stubGlobal('fetch', fetchMock);
+
+		await videoPlayer.refreshVideos();
+
+		expect(fetchMock).toHaveBeenCalledWith('/api/videos', expect.anything());
+		expect(videoPlayer.videos).toHaveLength(3);
+		expect(videoPlayer.currentVideo?.videoId).toBe(videoConfig.items[1].videoId);
+		expect(videoPlayer.videos[1].durationMs).toBe(videoConfig.items[1].durationMs);
+	});
+
+	it('keeps the fallback list when the endpoint fails', async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(() => new Response('nope', { status: 502 }))
+		);
+
+		await videoPlayer.refreshVideos();
+
+		expect(videoPlayer.videos).toHaveLength(videoConfig.items.length);
+		expect(videoPlayer.currentVideo?.videoId).toBe(videoConfig.items[0].videoId);
 	});
 });

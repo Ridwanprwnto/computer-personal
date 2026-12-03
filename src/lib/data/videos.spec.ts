@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { videoConfig, watchUrl } from './videos';
+import { parsePlaylistId, videoConfig, watchUrl } from './videos';
 
 describe('videos - config', () => {
 	it('lists unique, well formed YouTube video ids', () => {
@@ -19,6 +19,16 @@ describe('videos - config', () => {
 	it('points the playlist link at a YouTube playlist', () => {
 		expect(videoConfig.provider).toBe('youtube');
 		expect(videoConfig.playlistUrl).toContain('list=');
+	});
+});
+
+describe('videos - parsePlaylistId', () => {
+	it('extracts the list parameter from the configured playlist url', () => {
+		expect(parsePlaylistId(videoConfig.playlistUrl)).toBe('PLN51GbIlXfdU');
+	});
+
+	it('returns null for invalid urls', () => {
+		expect(parsePlaylistId('not a url')).toBeNull();
 	});
 });
 

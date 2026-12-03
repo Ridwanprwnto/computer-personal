@@ -24,6 +24,47 @@ function isYouTubeRequest(url: URL): boolean {
 }
 
 /**
+ * Fixed playlist response so video tests never depend on the live YouTube
+ * feed (or on how many videos happen to be in the real playlist).
+ */
+const VIDEO_PLAYLIST_FIXTURE = {
+	provider: 'youtube',
+	playlistUrl: 'https://www.youtube.com/playlist?list=PLN51GbIlXfdU',
+	source: 'playlist',
+	updatedAt: '2026-12-03T00:00:00.000Z',
+	items: [
+		{
+			videoId: 'goAU0lY64Qk',
+			title: 'The Backrooms - The Dark Water Nightmare',
+			channel: 'VAPORAMA VISION',
+			durationMs: 0
+		},
+		{
+			videoId: 'LpU_iHQLtpg',
+			title: 'The Poolrooms - Lost in the Sunken Purgatory',
+			channel: 'VAPORAMA VISION',
+			durationMs: 0
+		},
+		{
+			videoId: 'XEH7hPUEpUY',
+			title: 'The Backrooms - The Infinite Playground',
+			channel: 'VAPORAMA VISION',
+			durationMs: 0
+		}
+	]
+};
+
+test.beforeEach(async ({ page }) => {
+	await page.route('**/api/videos', (route) =>
+		route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			body: JSON.stringify(VIDEO_PLAYLIST_FIXTURE)
+		})
+	);
+});
+
+/**
  * A tiny stand-in for the YouTube IFrame API so playback, progress, and seek
  * can be exercised offline without a network request to Google.
  */
@@ -41,6 +82,7 @@ const FAKE_YT_PLAYER = `
 			this.seekTimer = 0;
 			this.options = options || {};
 			const events = this.options.events || {};
+			window.__fakeYT = this;
 			setTimeout(() => {
 				if (events.onReady) events.onReady({ target: this });
 			}, 0);
@@ -119,6 +161,19 @@ const FAKE_YT_PLAYER = `
 		loadPlaylist(list, index) {
 			this.cuePlaylist(list, index);
 			this.playVideo();
+		}
+		endVideo() {
+			this.time = this.duration;
+			this.state = 0;
+			this.stop();
+			this.emit(0);
+			if (this.list.length > this.index + 1) {
+				this.index += 1;
+				this.currentId = this.list[this.index];
+				this.time = 0;
+				this.state = -1;
+				this.playVideo();
+			}
 		}
 		destroy() {
 			this.stop();
@@ -449,12 +504,14 @@ test('opens the Video Player with a click-to-load facade', async ({ page }) => {
 	await expect(dialog.getByRole('toolbar', { name: 'Playback controls' })).toBeVisible();
 
 	const rows = dialog.locator('.video-playlist .list-row');
-	await expect(rows).toHaveCount(2);
+	await expect(rows).toHaveCount(3);
 	await expect(rows.first()).toContainText('The Backrooms');
+	// Rendered from the playlist endpoint, not the static fallback list.
+	await expect(rows.nth(2)).toContainText('The Infinite Playground');
 
 	await expect(dialog.locator('.video-facade')).toBeVisible();
 	await expect(dialog.locator('.video-stage iframe')).toHaveCount(0);
-	await expect(dialog.locator('.statusbar')).toContainText('2 video(s)');
+	await expect(dialog.locator('.statusbar')).toContainText('3 video(s)');
 
 	// The facade must not talk to Google before the viewer presses Play.
 	await page.waitForTimeout(600);
@@ -467,13 +524,38 @@ test('selects a video from the playlist', async ({ page }) => {
 
 	const dialog = page.getByRole('dialog', { name: 'Video Player' });
 	const rows = dialog.locator('.video-playlist .list-row');
-	await expect(rows).toHaveCount(2);
+	await expect(rows).toHaveCount(3);
 
 	await rows.nth(1).click();
 
 	await expect(rows.nth(1)).toHaveClass(/open/);
 	await expect(rows.nth(0)).not.toHaveClass(/open/);
 	await expect(dialog.locator('.video-facade-title')).toContainText('The Poolrooms');
+});
+
+test('moves the playlist highlight when the player auto-advances', async ({ page }) => {
+	await page.addInitScript({ content: FAKE_YT_PLAYER });
+
+	await openDesktop(page);
+	await page.getByRole('button', { name: 'Open Video Player' }).dblclick();
+
+	const dialog = page.getByRole('dialog', { name: 'Video Player' });
+	const rows = dialog.locator('.video-playlist .list-row');
+	await dialog.locator('.video-play').click();
+	await expect(dialog.locator('.statusbar')).toContainText('Ready');
+	await expect(rows.nth(0)).toHaveClass(/open/);
+
+	// The embed reports `ended` for the finished video, then starts the next one
+	// and reports `playing`; the list must follow the video that actually plays.
+	await page.evaluate(() => {
+		const player = (window as Window & { __fakeYT?: { endVideo: () => void } }).__fakeYT;
+		player?.endVideo();
+	});
+
+	await expect(rows.nth(1)).toHaveClass(/open/);
+	await expect(rows.nth(0)).not.toHaveClass(/open/);
+	await expect(rows.nth(1)).toContainText('The Poolrooms');
+	await expect(dialog.locator('.statusbar')).toContainText('Playing');
 });
 
 test('advances the progress bar and supports seek while the video plays', async ({ page }) => {
@@ -900,7 +982,7 @@ test.describe('mobile layout', () => {
 		const dialog = page.getByRole('dialog', { name: 'Video Player' });
 		await expect(dialog.locator('.video-stage')).toBeVisible();
 		await expect(dialog.locator('.video-play')).toBeVisible();
-		await expect(dialog.locator('.video-playlist .list-row')).toHaveCount(2);
+		await expect(dialog.locator('.video-playlist .list-row')).toHaveCount(3);
 
 		const stage = await dialog.locator('.video-stage').boundingBox();
 		expect(stage).not.toBeNull();

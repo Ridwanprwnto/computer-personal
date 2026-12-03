@@ -10,8 +10,12 @@ export interface VideoItem {
 
 export interface VideoConfig {
 	provider: 'youtube';
-	/** Playlist permalink opened by the "Watch on YouTube" link. */
+	/**
+	 * Playlist permalink. The Video Player fetches the live playlist at runtime
+	 * through `/api/videos`, so videos added on YouTube appear automatically.
+	 */
 	playlistUrl: string;
+	/** Fallback shown if the playlist feed cannot be read. */
 	items: VideoItem[];
 }
 
@@ -36,4 +40,13 @@ export const videoConfig: VideoConfig = {
 
 export function watchUrl(videoId: string): string {
 	return `https://www.youtube.com/watch?v=${videoId}`;
+}
+
+/** Extracts the `list` parameter from a YouTube playlist URL. */
+export function parsePlaylistId(playlistUrl: string): string | null {
+	try {
+		return new URL(playlistUrl).searchParams.get('list');
+	} catch {
+		return null;
+	}
 }

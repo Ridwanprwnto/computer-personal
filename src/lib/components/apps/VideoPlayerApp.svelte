@@ -21,6 +21,7 @@
 	let scrubValue = $state(0);
 
 	onMount(() => {
+		void videoPlayer.refreshVideos();
 		return () => videoPlayer.unmount();
 	});
 
@@ -73,6 +74,8 @@
 		void (async () => {
 			try {
 				videoPlayer.beginLoading();
+				await videoPlayer.refreshVideos();
+				if (stale()) return;
 				await loadYouTubeApi();
 				if (stale()) return;
 
@@ -227,7 +230,8 @@
 				|&gt;
 			</button>
 			<span class="video-time" role="status">
-				{formatTime(displayPosition)} / {formatTime(videoPlayer.durationMs)}
+				{formatTime(displayPosition)} /
+				{videoPlayer.durationMs > 0 ? formatTime(videoPlayer.durationMs) : '—'}
 			</span>
 		</div>
 		<label class="player-slider">
@@ -267,7 +271,7 @@
 		{#if videoPlayer.videos.length === 0}
 			<div class="player-empty">
 				<PixelIcon name="video" size={32} />
-				<div>No videos configured yet. Add them in src/lib/data/videos.ts</div>
+				<div>No videos in this playlist yet. Add them on YouTube.</div>
 			</div>
 		{:else}
 			<div role="list" aria-label="Video playlist">
@@ -282,7 +286,9 @@
 							<span class="row-title">{video.title}</span>
 						</span>
 						<span class="player-col-artist muted">{video.channel}</span>
-						<span class="player-col-time">{formatTime(video.durationMs)}</span>
+						<span class="player-col-time">
+							{video.durationMs > 0 ? formatTime(video.durationMs) : '—'}
+						</span>
 					</button>
 				{/each}
 			</div>
