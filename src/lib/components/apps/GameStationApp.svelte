@@ -3,6 +3,7 @@
 	import { desktop } from '#lib/stores/desktop.svelte';
 	import { defaultVariant, games, type GameId, type ScoreKey } from '#lib/data/games';
 	import { getHighScore, setHighScore } from '#lib/utils/highscores';
+	import { achievementsStore } from '#lib/stores/achievements.svelte';
 	import MenuBar, { type MenuDefinition } from '#lib/components/ui/MenuBar.svelte';
 	import PixelIcon from '#lib/components/ui/PixelIcon.svelte';
 	import MinesweeperGame from '#lib/components/games/MinesweeperGame.svelte';
@@ -66,6 +67,7 @@
 
 	function handleRecord(value: number) {
 		if (!currentGame || !currentVariant) return;
+		achievementsStore.unlock('gamer');
 		if (setHighScore(currentVariant.scoreKey, value, currentGame.scoreMode)) refreshScores();
 	}
 

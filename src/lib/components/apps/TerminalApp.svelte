@@ -6,6 +6,7 @@
 	import { browserStore } from '#lib/stores/browser.svelte';
 	import { settings } from '#lib/stores/settings.svelte';
 	import { terminalStore } from '#lib/stores/terminal.svelte';
+	import { achievementsStore } from '#lib/stores/achievements.svelte';
 	import { playSound } from '#lib/utils/sounds';
 	import {
 		TERMINAL_BANNER,
@@ -90,6 +91,10 @@
 					break;
 				case 'set-wallpaper':
 					settings.setWallpaper(effect.wallpaper);
+					achievementsStore.unlock('decorator');
+					break;
+				case 'unlock-achievement':
+					achievementsStore.unlock(effect.id);
 					break;
 				case 'close':
 					desktop.closeWindow('terminal');
@@ -113,6 +118,7 @@
 		append(outcome.lines);
 		applyEffects(outcome.effects);
 		terminalStore.record(trimmed);
+		achievementsStore.noteCommand();
 		input = '';
 		historyCursor = -1;
 		playSound('click');

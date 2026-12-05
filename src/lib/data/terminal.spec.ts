@@ -189,3 +189,25 @@ describe('terminal - appendHistory', () => {
 		expect(capped[49]).toBe('/last');
 	});
 });
+
+describe('terminal - secrets', () => {
+	it('unlocks the secret achievement with /iddqd', () => {
+		const result = run('/iddqd');
+		expect(result.effects).toContainEqual({ type: 'unlock-achievement', id: 'secret' });
+		expect(result.lines.map((line) => line.text).join('\n')).toContain('God mode');
+	});
+
+	it('responds to classic easter egg commands', () => {
+		expect(text('/matrix')).toContain('Wake up, Neo');
+		expect(text('/xyzzy')).toBe('Nothing happens.');
+		expect(run('/doom').effects).toContainEqual({ type: 'open-app', app: 'games' });
+		expect(text('/secret')).toContain('Konami');
+	});
+
+	it('keeps secrets out of the help listing', () => {
+		const names = terminalCommands.map((command) => command.name);
+		for (const secret of ['matrix', 'iddqd', 'xyzzy', 'doom', 'secret']) {
+			expect(names).not.toContain(secret);
+		}
+	});
+});

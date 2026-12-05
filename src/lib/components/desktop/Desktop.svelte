@@ -8,6 +8,8 @@
 	import { browserStore } from '#lib/stores/browser.svelte';
 	import { settings, wallpaperColors } from '#lib/stores/settings.svelte';
 	import { player } from '#lib/stores/player.svelte';
+	import { achievementsStore } from '#lib/stores/achievements.svelte';
+	import { screensaver } from '#lib/stores/screensaver.svelte';
 	import { playSound, playStartupOnce } from '#lib/utils/sounds';
 	import { desktopIcons, routeMeta, type AppId } from '#lib/config/navigation';
 	import type { BlogPostMeta } from '#lib/data/posts';
@@ -23,6 +25,8 @@
 	import ShutdownScreen from './ShutdownScreen.svelte';
 	import RunDialog from './RunDialog.svelte';
 	import ShutdownDialog from './ShutdownDialog.svelte';
+	import AchievementToast from './AchievementToast.svelte';
+	import Screensaver from './Screensaver.svelte';
 	import PixelIcon from '#lib/components/ui/PixelIcon.svelte';
 
 	let { children, posts = [] }: { children: Snippet; posts?: BlogPostMeta[] } = $props();
@@ -36,12 +40,16 @@
 	let shutdownOpen = $state(false);
 	let showShutdown = $state(false);
 	let errorDialog = $state<{ title: string; message: string } | null>(null);
+	let secretDialog = $state(false);
+	let konamiIndex = 0;
 	let showBoot = $state(true);
 	let startupPlayed = $state(false);
 	let lastPointer = { x: 0, y: 0 };
+	let idleTimer: number | undefined;
 
 	const postTitle = $derived((page.data as { post?: { title?: string } }).post?.title);
-	const meta = $derived(routeMeta(page.url.pathname, postTitle));
+	const projectTitle = $derived((page.data as { project?: { title?: string } }).project?.title);
+	const meta = $derived(routeMeta(page.url.pathname, postTitle, projectTitle));
 
 	const sortedIcons = $derived(
 		[...desktopIcons].sort((a, b) => {
@@ -61,7 +69,16 @@
 
 	onMount(() => {
 		settings.load();
+		achievementsStore.load();
+		achievementsStore.unlock('first-boot');
+		if (new Date().getHours() < 5) achievementsStore.unlock('night-owl');
 
+		const activityEvents = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'];
+		activityEvents.forEach((event) =>
+			window.addEventListener(event, handleActivity, { passive: true })
+		);
+
+		let bootTimer: number | undefined;
 		let booted = false;
 		try {
 			booted = sessionStorage.getItem('ridwan-os-booted') === '1';
@@ -71,11 +88,43 @@
 
 		if (booted) {
 			showBoot = false;
-			return;
+		} else {
+			bootTimer = window.setTimeout(() => finishBoot(), settings.reduceMotion ? 300 : 1600);
 		}
 
-		const timer = window.setTimeout(() => finishBoot(), settings.reduceMotion ? 300 : 1600);
-		return () => window.clearTimeout(timer);
+		return () => {
+			activityEvents.forEach((event) => window.removeEventListener(event, handleActivity));
+			if (bootTimer) window.clearTimeout(bootTimer);
+			if (idleTimer) window.clearTimeout(idleTimer);
+		};
+	});
+
+	function scheduleIdle() {
+		if (idleTimer) {
+			window.clearTimeout(idleTimer);
+			idleTimer = undefined;
+		}
+		if (!settings.screensaver || screensaver.active) return;
+		idleTimer = window.setTimeout(() => {
+			if (settings.screensaver && !showBoot && !showShutdown) screensaver.preview();
+		}, settings.screensaverDelay * 1000);
+	}
+
+	function handleActivity() {
+		if (screensaver.active || showShutdown) return;
+		scheduleIdle();
+	}
+
+	function dismissScreensaver() {
+		screensaver.dismiss();
+		scheduleIdle();
+	}
+
+	$effect(() => {
+		scheduleIdle();
+		return () => {
+			if (idleTimer) window.clearTimeout(idleTimer);
+		};
 	});
 
 	function finishBoot() {
@@ -98,6 +147,7 @@
 	function navigate(href: string) {
 		desktop.openWindow('main');
 		playSound('open');
+		if (href.startsWith('/blog/')) achievementsStore.unlock('reader');
 		void goto(resolve(href as '/'));
 		startOpen = false;
 		contextMenu = null;
@@ -106,6 +156,9 @@
 	function openApp(id: Exclude<AppId, 'main'>) {
 		playSound('open');
 		desktop.openWindow(id);
+		achievementsStore.noteApp(id);
+		if (id === 'computer') achievementsStore.unlock('explorer');
+		if (id === 'paint') achievementsStore.unlock('artist');
 		startOpen = false;
 		contextMenu = null;
 	}
@@ -147,9 +200,43 @@
 		contextMenu = { x, y };
 	}
 
+	const KONAMI = [
+		'arrowup',
+		'arrowup',
+		'arrowdown',
+		'arrowdown',
+		'arrowleft',
+		'arrowright',
+		'arrowleft',
+		'arrowright',
+		'b',
+		'a'
+	];
+
+	function trackKonami(key: string) {
+		if (key === KONAMI[konamiIndex]) {
+			konamiIndex += 1;
+			if (konamiIndex === KONAMI.length) {
+				konamiIndex = 0;
+				activateSecret();
+			}
+			return;
+		}
+		konamiIndex = key === KONAMI[0] ? 1 : 0;
+	}
+
+	function activateSecret() {
+		achievementsStore.unlock('secret');
+		playSound('win');
+		secretDialog = true;
+	}
+
 	function handleGlobalKeydown(event: KeyboardEvent) {
+		trackKonami(event.key.toLowerCase());
+
 		if (event.key !== 'Escape') return;
-		if (startOpen) startOpen = false;
+		if (secretDialog) secretDialog = false;
+		else if (startOpen) startOpen = false;
 		else if (contextMenu) contextMenu = null;
 		else if (errorDialog) errorDialog = null;
 		else if (runOpen) runOpen = false;
@@ -186,6 +273,11 @@
 			case 'certs':
 			case 'certifications':
 				navigate('/certifications');
+				break;
+			case 'cv':
+			case 'resume':
+			case 'vitae':
+				navigate('/cv');
 				break;
 			case 'help':
 			case 'readme':
@@ -236,6 +328,23 @@
 			case 'shutdown':
 				shutdownOpen = true;
 				break;
+			case 'trophies':
+			case 'achievements':
+			case 'trophy':
+				openApp('trophies');
+				break;
+			case 'notepad':
+			case 'edit':
+				openApp('notepad');
+				break;
+			case 'paint':
+			case 'mspaint':
+				openApp('paint');
+				break;
+			case 'calc':
+			case 'calculator':
+				openApp('calc');
+				break;
 			default:
 				if (/^[a-z][a-z0-9+.-]*:/i.test(command) || command.includes('.')) {
 					browserStore.requestUrl(command);
@@ -268,6 +377,10 @@
 
 {#snippet errorButtons()}
 	<button class="w95-button" onclick={() => (errorDialog = null)}>OK</button>
+{/snippet}
+
+{#snippet secretButtons()}
+	<button class="w95-button" onclick={() => (secretDialog = false)}>Cool</button>
 {/snippet}
 
 <div
@@ -338,6 +451,8 @@
 
 	<div class="crt-overlay" aria-hidden="true"></div>
 
+	<AchievementToast />
+
 	{#if showBoot}
 		<BootScreen onskip={finishBoot} />
 	{/if}
@@ -347,6 +462,10 @@
 			onrestart={() => window.location.reload()}
 			onreturn={() => (showShutdown = false)}
 		/>
+	{/if}
+
+	{#if screensaver.active}
+		<Screensaver onDismiss={dismissScreensaver} />
 	{/if}
 
 	{#if runOpen}
@@ -367,6 +486,24 @@
 		>
 			<PixelIcon name="error" size={32} />
 			<p style="margin: 0;">{errorDialog.message}</p>
+		</Dialog>
+	{/if}
+
+	{#if secretDialog}
+		<Dialog
+			title="Secret unlocked"
+			icon="star"
+			onclose={() => (secretDialog = false)}
+			buttons={secretButtons}
+			width={440}
+		>
+			<div style="display: flex; gap: 12px; align-items: flex-start;">
+				<PixelIcon name="trophy" size={32} />
+				<p style="margin: 0;">
+					You found the Konami code. The old gods of the arcade salute you. Your trophy has been
+					added to My Computer &rarr; Trophies.
+				</p>
+			</div>
 		</Dialog>
 	{/if}
 </div>

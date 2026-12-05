@@ -13,6 +13,10 @@ export type AppId =
 	| 'games'
 	| 'internet'
 	| 'terminal'
+	| 'trophies'
+	| 'notepad'
+	| 'paint'
+	| 'calc'
 	| 'error';
 
 export interface WindowMeta {
@@ -26,13 +30,17 @@ export const appWindows: Record<Exclude<AppId, 'main'>, WindowMeta> = {
 	computer: { title: 'My Computer', icon: 'computer', width: 560, height: 430 },
 	recycle: { title: 'Recycle Bin', icon: 'bin', width: 500, height: 340 },
 	readme: { title: 'Read Me - Ridwan OS 95', icon: 'readme', width: 580, height: 430 },
-	display: { title: 'Display Properties', icon: 'display', width: 430, height: 400 },
+	display: { title: 'Display Properties', icon: 'display', width: 520, height: 560 },
 	find: { title: 'Find: All Files', icon: 'find', width: 480, height: 330 },
 	player: { title: 'Media Player', icon: 'music', width: 560, height: 440 },
 	video: { title: 'Video Player', icon: 'video', width: 680, height: 620 },
 	games: { title: 'Game Station', icon: 'gamepad', width: 680, height: 540 },
 	internet: { title: 'Internet Explorer', icon: 'internet', width: 760, height: 600 },
 	terminal: { title: 'MS-DOS Prompt', icon: 'terminal', width: 620, height: 400 },
+	trophies: { title: 'Trophies', icon: 'trophy', width: 520, height: 420 },
+	notepad: { title: 'Untitled - Notepad', icon: 'notepad', width: 560, height: 440 },
+	paint: { title: 'untitled - Paint', icon: 'paint', width: 620, height: 500 },
+	calc: { title: 'Calculator', icon: 'calc', width: 300, height: 360 },
 	error: { title: 'Ridwan OS 95', icon: 'error', width: 430, height: 230 }
 };
 
@@ -75,15 +83,36 @@ export const routeWindows: Record<string, RouteWindowMeta> = {
 		icon: 'mail',
 		width: 640,
 		height: 520
+	},
+	'/cv': {
+		route: '/cv',
+		title: 'Ridwan Purwanto - WordPad',
+		icon: 'document',
+		width: 820,
+		height: 620
 	}
 };
 
-export function routeMeta(pathname: string, postTitle?: string): RouteWindowMeta {
+export function routeMeta(
+	pathname: string,
+	postTitle?: string,
+	projectTitle?: string
+): RouteWindowMeta {
 	if (pathname.startsWith('/blog/') && pathname !== '/blog') {
 		return {
 			route: pathname,
 			title: `${postTitle ?? 'Article'} - WordPad`,
 			icon: 'document',
+			width: 820,
+			height: 620
+		};
+	}
+
+	if (pathname.startsWith('/projects/') && pathname !== '/projects') {
+		return {
+			route: pathname,
+			title: `${projectTitle ?? 'Project'} - ${site.os}`,
+			icon: 'folder-open',
 			width: 820,
 			height: 620
 		};
@@ -121,5 +150,6 @@ export const startPrograms = [
 	{ label: 'Projects', icon: 'folder', href: '/projects' },
 	{ label: 'Blog', icon: 'blog', href: '/blog' },
 	{ label: 'Certifications', icon: 'certificate', href: '/certifications' },
+	{ label: 'Curriculum Vitae', icon: 'document', href: '/cv' },
 	{ label: 'Contact', icon: 'mail', href: '/contact' }
 ] as const;

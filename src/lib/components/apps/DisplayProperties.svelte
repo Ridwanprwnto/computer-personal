@@ -1,7 +1,14 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import { desktop } from '#lib/stores/desktop.svelte';
-	import { settings, wallpaperColors, type Wallpaper } from '#lib/stores/settings.svelte';
+	import {
+		settings,
+		wallpaperColors,
+		screensaverDelays,
+		type Wallpaper
+	} from '#lib/stores/settings.svelte';
+	import { screensaver } from '#lib/stores/screensaver.svelte';
+	import { achievementsStore } from '#lib/stores/achievements.svelte';
 	import PixelIcon from '#lib/components/ui/PixelIcon.svelte';
 
 	type Tab = 'Background' | 'Appearance' | 'Settings';
@@ -12,7 +19,9 @@
 		crt: settings.crt,
 		sound: settings.sound,
 		reduceMotion: settings.reduceMotion,
-		wallpaper: settings.wallpaper
+		wallpaper: settings.wallpaper,
+		screensaver: settings.screensaver,
+		screensaverDelay: settings.screensaverDelay
 	};
 
 	const wallpapers: { value: Wallpaper; label: string }[] = [
@@ -46,6 +55,8 @@
 		settings.sound = original.sound;
 		settings.reduceMotion = original.reduceMotion;
 		settings.wallpaper = original.wallpaper;
+		settings.screensaver = original.screensaver;
+		settings.screensaverDelay = original.screensaverDelay;
 		settings.save();
 		desktop.closeWindow('display');
 	}
@@ -107,7 +118,10 @@
 										name="wallpaper"
 										value={wallpaper.value}
 										checked={settings.wallpaper === wallpaper.value}
-										onchange={() => settings.setWallpaper(wallpaper.value)}
+										onchange={() => {
+											settings.setWallpaper(wallpaper.value);
+											achievementsStore.unlock('decorator');
+										}}
 									/>
 									<span
 										style="width: 14px; height: 14px; border: 1px solid #000; background: {wallpaperColors[
@@ -210,6 +224,36 @@
 							</span>
 						</span>
 					</label>
+					<div class="hr-etched"></div>
+					<label style="display: flex; align-items: flex-start; gap: 7px;">
+						<input class="w95-checkbox" type="checkbox" bind:checked={settings.screensaver} />
+						<span>
+							<strong>Screen saver</strong><br />
+							<span style="font-size: 11px; color: #404040;">
+								Shows a starfield after the desktop has been idle.
+							</span>
+						</span>
+					</label>
+					<div style="display: flex; align-items: center; gap: 8px; padding-left: 24px;">
+						<label for="screensaver-delay" style="font-size: 11px;">Start after:</label>
+						<select
+							id="screensaver-delay"
+							class="w95-select"
+							bind:value={settings.screensaverDelay}
+							disabled={!settings.screensaver}
+						>
+							{#each screensaverDelays as delay (delay)}
+								<option value={delay}>{delay / 60} minute{delay === 60 ? '' : 's'}</option>
+							{/each}
+						</select>
+						<button
+							class="w95-button"
+							disabled={!settings.screensaver}
+							onclick={() => screensaver.preview()}
+						>
+							Preview
+						</button>
+					</div>
 					<div class="hr-etched"></div>
 					<p style="margin: 0; font-size: 11px; color: #404040;">
 						Animations also respect your operating system&rsquo;s reduced motion setting.

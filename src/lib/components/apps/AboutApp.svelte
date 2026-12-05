@@ -12,6 +12,10 @@
 	function openBlog() {
 		void goto(resolve('/blog'));
 	}
+
+	function openCv() {
+		void goto(resolve('/cv'));
+	}
 </script>
 
 <div style="display: flex; height: 100%; min-height: 0; flex-direction: column;">
@@ -47,6 +51,10 @@
 					<button class="w95-button" onclick={openBlog}>
 						<PixelIcon name="blog" size={16} />
 						Blog
+					</button>
+					<button class="w95-button" onclick={openCv}>
+						<PixelIcon name="document" size={16} />
+						CV
 					</button>
 				</div>
 			</div>

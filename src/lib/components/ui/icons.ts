@@ -270,6 +270,44 @@ const icons = {
 		<rect x="8" y="8" width="4" height="1" fill="#00ff00"/>
 		<rect x="5" y="13" width="6" height="1" fill="#808080"/>
 		<rect x="3" y="14" width="10" height="1" fill="#c0c0c0" stroke="#000"/>
+	`,
+	notepad: `
+		<rect x="2" y="2" width="12" height="13" fill="#fff" stroke="#000"/>
+		<rect x="2" y="2" width="12" height="2" fill="#f0c000" stroke="#000"/>
+		<rect x="4" y="6" width="8" height="1" fill="#000080"/>
+		<rect x="4" y="8" width="8" height="1" fill="#000080"/>
+		<rect x="4" y="10" width="6" height="1" fill="#000080"/>
+		<rect x="4" y="12" width="7" height="1" fill="#000080"/>
+		<rect x="4" y="3" width="1" height="2" fill="#808080"/>
+		<rect x="7" y="3" width="1" height="2" fill="#808080"/>
+		<rect x="10" y="3" width="1" height="2" fill="#808080"/>
+	`,
+	paint: `
+		<path d="M8 1c4 0 7 3 7 6 0 2-2 2-3 2h-1c-1 0-1 1-1 2 0 1 1 2 1 3 0 1-1 2-3 2-4 0-7-4-7-8S4 1 8 1z" fill="#dfdfdf" stroke="#000"/>
+		<circle cx="5" cy="5" r="1.2" fill="#d00000"/>
+		<circle cx="8" cy="4" r="1.2" fill="#00a800"/>
+		<circle cx="11" cy="5" r="1.2" fill="#0000d8"/>
+		<circle cx="5" cy="8" r="1.2" fill="#f0c000"/>
+		<circle cx="8" cy="8" r="1.2" fill="#808080"/>
+		<path d="M11 15l4-4 1 1-4 4z" fill="#c08040" stroke="#000"/>
+	`,
+	calc: `
+		<rect x="2" y="1" width="12" height="14" fill="#c0c0c0" stroke="#000"/>
+		<rect x="4" y="3" width="8" height="3" fill="#9fd8c8" stroke="#000"/>
+		<rect x="5" y="4" width="5" height="1" fill="#000080"/>
+		<rect x="4" y="8" width="2" height="2" fill="#dfdfdf" stroke="#000"/>
+		<rect x="7" y="8" width="2" height="2" fill="#dfdfdf" stroke="#000"/>
+		<rect x="10" y="8" width="2" height="2" fill="#dfdfdf" stroke="#000"/>
+		<rect x="4" y="11" width="2" height="2" fill="#dfdfdf" stroke="#000"/>
+		<rect x="7" y="11" width="2" height="2" fill="#dfdfdf" stroke="#000"/>
+		<rect x="10" y="11" width="2" height="2" fill="#d00000" stroke="#000"/>
+	`,
+	trophy: `
+		<path d="M4 2h8v4c0 3-2 5-4 5S4 9 4 6z" fill="#f0c000" stroke="#000"/>
+		<path d="M4 3H2c0 3 1 4 3 4M12 3h2c0 3-1 4-3 4" fill="none" stroke="#000"/>
+		<rect x="7" y="11" width="2" height="2" fill="#c08040" stroke="#000"/>
+		<rect x="5" y="13" width="6" height="2" fill="#c08040" stroke="#000"/>
+		<rect x="7" y="4" width="2" height="4" fill="#ffe060"/>
 	`
 } as const;
 

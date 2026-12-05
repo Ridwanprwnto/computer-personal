@@ -1,9 +1,21 @@
 <script lang="ts">
-	import { projects, projectCategories, type ProjectFilter } from '#lib/data/projects';
+	import {
+		projects,
+		projectCategories,
+		projectSlug,
+		type Project,
+		type ProjectFilter
+	} from '#lib/data/projects';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import PixelIcon from '#lib/components/ui/PixelIcon.svelte';
 
 	let filter = $state<ProjectFilter>('All');
 	let query = $state('');
+
+	function openProject(project: Project) {
+		void goto(resolve(`/projects/${projectSlug(project)}` as '/'));
+	}
 
 	const filtered = $derived(
 		projects.filter((project) => {
@@ -103,19 +115,9 @@
 					<div style="width: 42%; min-width: 150px; display: flex; gap: 6px;">
 						<PixelIcon name={project.internal ? 'lock' : 'folder'} size={16} />
 						<div style="min-width: 0;">
-							{#if project.internal}
-								<div class="row-title">{project.title}</div>
-							{:else}
-								<a
-									class="row-title"
-									href={project.url}
-									target="_blank"
-									rel="external noopener noreferrer"
-									style="color: inherit; text-decoration: none;"
-								>
-									{project.title}
-								</a>
-							{/if}
+							<button class="row-title row-link" onclick={() => openProject(project)}>
+								{project.title}
+							</button>
 						</div>
 					</div>
 					<div style="width: 12%; min-width: 54px; font-variant-numeric: tabular-nums;">

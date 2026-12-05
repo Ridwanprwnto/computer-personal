@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { projects } from '#lib/data/projects';
+	import { projects, projectSlug } from '#lib/data/projects';
 	import type { BlogPostMeta } from '#lib/data/posts';
 	import { formatDate } from '#lib/data/posts';
 	import { goto } from '$app/navigation';
@@ -33,9 +33,9 @@
 				kind: 'project',
 				title: project.title,
 				detail: `${project.year} · ${project.category} · ${project.description}`,
-				href: project.url,
-				external: !project.internal,
-				internal: Boolean(project.internal)
+				href: `/projects/${projectSlug(project)}`,
+				external: false,
+				internal: false
 			}));
 
 		const postResults: Result[] = posts

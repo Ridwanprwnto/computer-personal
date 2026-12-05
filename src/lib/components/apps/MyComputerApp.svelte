@@ -10,7 +10,7 @@
 		icon: IconName;
 		detail: string;
 		href?: string;
-		app?: 'recycle' | 'display';
+		app?: 'recycle' | 'display' | 'trophies';
 		floppy?: boolean;
 	}
 
@@ -31,6 +31,7 @@
 			detail: 'Display and sound settings',
 			app: 'display'
 		},
+		{ label: 'Trophies', icon: 'trophy', detail: 'Unlocked achievements', app: 'trophies' },
 		{ label: 'Recycle Bin', icon: 'bin', detail: 'Deleted files', app: 'recycle' }
 	];
 

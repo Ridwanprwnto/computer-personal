@@ -170,6 +170,22 @@
 						<PixelIcon name="terminal" size={16} />
 						<span>MS-DOS Prompt</span>
 					</button>
+					<button class="start-item" role="menuitem" onclick={() => openApp('trophies')}>
+						<PixelIcon name="trophy" size={16} />
+						<span>Trophies</span>
+					</button>
+					<button class="start-item" role="menuitem" onclick={() => openApp('notepad')}>
+						<PixelIcon name="notepad" size={16} />
+						<span>Notepad</span>
+					</button>
+					<button class="start-item" role="menuitem" onclick={() => openApp('paint')}>
+						<PixelIcon name="paint" size={16} />
+						<span>Paint</span>
+					</button>
+					<button class="start-item" role="menuitem" onclick={() => openApp('calc')}>
+						<PixelIcon name="calc" size={16} />
+						<span>Calculator</span>
+					</button>
 					<button class="start-item" role="menuitem" onclick={() => openApp('recycle')}>
 						<PixelIcon name="bin" size={16} />
 						<span>Recycle Bin</span>

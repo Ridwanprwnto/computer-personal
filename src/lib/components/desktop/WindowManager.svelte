@@ -12,6 +12,10 @@
 	import GameStationApp from '#lib/components/apps/GameStationApp.svelte';
 	import InternetExplorerApp from '#lib/components/apps/InternetExplorerApp.svelte';
 	import TerminalApp from '#lib/components/apps/TerminalApp.svelte';
+	import TrophiesApp from '#lib/components/apps/TrophiesApp.svelte';
+	import NotepadApp from '#lib/components/apps/NotepadApp.svelte';
+	import PaintApp from '#lib/components/apps/PaintApp.svelte';
+	import CalcApp from '#lib/components/apps/CalcApp.svelte';
 
 	let { posts = [] }: { posts?: BlogPostMeta[] } = $props();
 </script>
@@ -39,6 +43,14 @@
 				<InternetExplorerApp />
 			{:else if win.id === 'terminal'}
 				<TerminalApp />
+			{:else if win.id === 'trophies'}
+				<TrophiesApp />
+			{:else if win.id === 'notepad'}
+				<NotepadApp />
+			{:else if win.id === 'paint'}
+				<PaintApp />
+			{:else if win.id === 'calc'}
+				<CalcApp />
 			{:else if win.id === 'error'}
 				<div style="padding: 16px; display: flex; gap: 12px;">
 					<p style="margin: 0;">This program has performed an illegal operation.</p>

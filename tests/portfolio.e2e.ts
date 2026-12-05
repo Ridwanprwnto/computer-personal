@@ -206,6 +206,17 @@ test('boots into the About window', async ({ page }) => {
 	await expect(page.getByRole('heading', { name: 'Ridwan Purwanto' })).toBeVisible();
 });
 
+test('opens the CV from the About window', async ({ page }) => {
+	await openDesktop(page);
+
+	const about = page.getByRole('dialog', { name: /About - Ridwan Purwanto/ });
+	await expect(about.getByRole('button', { name: 'Blog', exact: true })).toBeVisible();
+	await about.getByRole('button', { name: 'CV', exact: true }).click();
+
+	await expect(page).toHaveURL(/\/cv$/);
+	await expect(page.getByRole('dialog', { name: /WordPad/ })).toBeVisible();
+});
+
 test('shows the four-color Start flag as the boot logo', async ({ page }) => {
 	await page.goto('/');
 
@@ -243,11 +254,11 @@ test('opens the Projects explorer from a desktop icon and filters it', async ({ 
 
 	await page.getByRole('button', { name: 'Open Projects' }).dblclick();
 	await expect(page).toHaveURL(/\/projects$/);
-	await expect(page.getByRole('link', { name: 'WMS Client' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'WMS Client' })).toBeVisible();
 
 	await page.getByRole('button', { name: /^Mobile/ }).click();
-	await expect(page.getByRole('link', { name: 'SOBI' })).toBeVisible();
-	await expect(page.getByRole('link', { name: 'WMS Client' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'SOBI' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'WMS Client' })).toHaveCount(0);
 });
 
 test('opens a blog article in the WordPad window', async ({ page }) => {
@@ -1015,6 +1026,246 @@ test('keeps the Programs submenu within the desktop viewport', async ({ page }) 
 	await expect(page.getByRole('menuitem', { name: 'Recycle Bin' })).toBeVisible();
 });
 
+test('unlocks the first-boot achievement and shows it in Trophies', async ({ page }) => {
+	await openDesktop(page);
+
+	const toast = page.getByTestId('achievement-toast');
+	await expect(toast).toContainText('Achievement unlocked');
+	await expect(toast).toContainText('Hello, world');
+
+	await page.getByRole('button', { name: 'Start' }).click();
+	await page.getByRole('menuitem', { name: 'Programs' }).click();
+	await page.getByRole('menuitem', { name: 'Trophies' }).click();
+
+	const dialog = page.getByRole('dialog', { name: 'Trophies' });
+	await expect(dialog).toBeVisible();
+	await expect(dialog.getByTestId('trophy-first-boot')).toContainText('Done');
+	await expect(dialog.getByText(/achievements unlocked/)).toBeVisible();
+});
+
+test('computes 2 + 2 in the Calculator', async ({ page }) => {
+	await openDesktop(page);
+
+	await page.getByRole('button', { name: 'Start' }).click();
+	await page.getByRole('menuitem', { name: 'Programs' }).click();
+	await page.getByRole('menuitem', { name: 'Calculator' }).click();
+
+	const dialog = page.getByRole('dialog', { name: 'Calculator' });
+	await expect(dialog).toBeVisible();
+
+	await dialog.getByRole('button', { name: '2', exact: true }).click();
+	await dialog.getByRole('button', { name: '+', exact: true }).click();
+	await dialog.getByRole('button', { name: '2', exact: true }).click();
+	await dialog.getByRole('button', { name: '=', exact: true }).click();
+
+	await expect(dialog.getByTestId('calc-display')).toHaveText('4');
+});
+
+test('autosaves Notepad notes across a reload', async ({ page }) => {
+	await openDesktop(page);
+
+	await page.getByRole('button', { name: 'Start' }).click();
+	await page.getByRole('menuitem', { name: 'Programs' }).click();
+	await page.getByRole('menuitem', { name: 'Notepad' }).click();
+
+	const dialog = page.getByRole('dialog', { name: /Notepad/ });
+	const textarea = dialog.getByLabel('Notepad document');
+	await textarea.fill('hello from 1998');
+	await expect(dialog.locator('.statusbar-cell').first()).toContainText('3 words');
+
+	await expect
+		.poll(() => page.evaluate(() => window.localStorage.getItem('ridwan-os-notepad')))
+		.toContain('hello from 1998');
+
+	await openDesktop(page);
+
+	await page.getByRole('button', { name: 'Start' }).click();
+	await page.getByRole('menuitem', { name: 'Programs' }).click();
+	await page.getByRole('menuitem', { name: 'Notepad' }).click();
+
+	await expect(
+		page.getByRole('dialog', { name: /Notepad/ }).getByLabel('Notepad document')
+	).toHaveValue('hello from 1998');
+});
+
+test('opens Paint and exposes its toolbar', async ({ page }) => {
+	await openDesktop(page);
+
+	await page.getByRole('button', { name: 'Start' }).click();
+	await page.getByRole('menuitem', { name: 'Programs' }).click();
+	await page.getByRole('menuitem', { name: 'Paint' }).click();
+
+	const dialog = page.getByRole('dialog', { name: /Paint/ });
+	await expect(dialog).toBeVisible();
+
+	const canvas = dialog.getByTestId('paint-canvas');
+	await expect(canvas).toBeVisible();
+	await canvas.click({ position: { x: 40, y: 40 } });
+	await dialog.getByRole('button', { name: 'Clear', exact: true }).click();
+	await expect(dialog.getByRole('button', { name: 'Save PNG' })).toBeVisible();
+});
+
+test('opens a project case study and returns to the list', async ({ page }) => {
+	const title = 'Omnichannel Ready-to-Eat Food Commerce Platform';
+	await openDesktop(page, '/projects');
+
+	await page.getByRole('button', { name: title }).click();
+
+	await expect(page).toHaveURL(/\/projects\/omnichannel/);
+	const dialog = page.getByRole('dialog', { name: new RegExp(title) });
+	await expect(dialog).toBeVisible();
+	await expect(dialog).toContainText('C:\\Projects');
+	await expect(dialog.locator('.w95-tag').first()).toBeVisible();
+
+	await dialog.getByRole('button', { name: 'All projects' }).click();
+	await expect(page).toHaveURL(/\/projects$/);
+	await expect(page.getByRole('button', { name: title })).toBeVisible();
+});
+
+test('shows the printable CV and can trigger print', async ({ page }) => {
+	await page.addInitScript(() => {
+		window.print = () => {
+			(window as unknown as { __printed: boolean }).__printed = true;
+		};
+	});
+
+	await openDesktop(page, '/cv');
+
+	const dialog = page.getByRole('dialog', { name: /WordPad/ });
+	await expect(dialog).toBeVisible();
+	await expect(dialog).toContainText('Curriculum Vitae');
+	await expect(dialog.getByRole('heading', { level: 1, name: 'Ridwan Purwanto' })).toBeVisible();
+
+	for (const heading of [
+		'Education',
+		'Experience',
+		'Projects',
+		'Certifications',
+		'Technical Skills'
+	]) {
+		await expect(dialog.getByRole('heading', { level: 2, name: heading })).toBeVisible();
+	}
+
+	await expect(dialog.getByRole('link', { name: /Download PDF/ })).toHaveAttribute(
+		'href',
+		/\/document\/Resume\.pdf$/
+	);
+
+	await page.emulateMedia({ media: 'print' });
+	await expect(dialog.locator('.cv-toolbar')).toBeHidden();
+	await page.emulateMedia({ media: 'screen' });
+
+	await dialog.getByRole('button', { name: 'Print / Save as PDF' }).click();
+	expect(await page.evaluate(() => (window as unknown as { __printed: boolean }).__printed)).toBe(
+		true
+	);
+});
+
+test('keeps the CV paper as tall as its content', async ({ page }) => {
+	await openDesktop(page, '/cv');
+
+	const dialog = page.getByRole('dialog', { name: /WordPad/ });
+	const stage = dialog.locator('.cv-stage');
+	const paper = dialog.locator('.cv-document');
+	const lastSection = dialog.locator('.cv-section').last();
+
+	const stageBox = await stage.boundingBox();
+	const paperBox = await paper.boundingBox();
+	const sectionBox = await lastSection.boundingBox();
+	expect(stageBox).not.toBeNull();
+	expect(paperBox).not.toBeNull();
+	expect(sectionBox).not.toBeNull();
+
+	expect(paperBox!.height).toBeGreaterThan(stageBox!.height);
+	expect(paperBox!.y + paperBox!.height).toBeGreaterThanOrEqual(sectionBox!.y + sectionBox!.height);
+
+	await stage.evaluate((element) => {
+		element.scrollTop = element.scrollHeight;
+	});
+	await expect(lastSection).toBeVisible();
+	await expect(dialog.getByRole('heading', { level: 2, name: 'Technical Skills' })).toBeVisible();
+});
+
+test('fits the Display Properties settings tab', async ({ page }) => {
+	await openDesktop(page);
+	await page.getByRole('button', { name: 'Start' }).click();
+	await page.getByRole('menuitem', { name: 'Settings' }).click();
+	await page.getByRole('menuitem', { name: 'Display Properties' }).click();
+
+	const dialog = page.getByRole('dialog', { name: 'Display Properties' });
+	await expect(dialog).toBeVisible();
+	await dialog.getByRole('tab', { name: 'Settings' }).click();
+
+	await expect(dialog.getByRole('button', { name: 'Preview' })).toBeVisible();
+
+	const body = dialog.locator('.window-body');
+	const overflow = await body.evaluate((element) => element.scrollHeight - element.clientHeight);
+	expect(overflow).toBeLessThanOrEqual(1);
+
+	const box = await dialog.boundingBox();
+	expect(box).not.toBeNull();
+	expect(box!.width).toBeGreaterThanOrEqual(500);
+});
+
+test('unlocks the secret with the Konami code', async ({ page }) => {
+	await openDesktop(page);
+
+	const keys = [
+		'ArrowUp',
+		'ArrowUp',
+		'ArrowDown',
+		'ArrowDown',
+		'ArrowLeft',
+		'ArrowRight',
+		'ArrowLeft',
+		'ArrowRight',
+		'b',
+		'a'
+	];
+	for (const key of keys) await page.keyboard.press(key);
+
+	const dialog = page.getByRole('dialog', { name: 'Secret unlocked' });
+	await expect(dialog).toBeVisible();
+	await expect(dialog).toContainText('Konami code');
+});
+
+test('previews and dismisses the screensaver', async ({ page }) => {
+	await openDesktop(page);
+
+	await page.getByRole('button', { name: 'Start' }).click();
+	await page.getByRole('menuitem', { name: 'Settings' }).click();
+	await page.getByRole('menuitem', { name: 'Display Properties' }).click();
+
+	const props = page.getByRole('dialog', { name: 'Display Properties' });
+	await expect(props).toBeVisible();
+	await props.getByRole('tab', { name: 'Settings' }).click();
+	await props.getByRole('button', { name: 'Preview' }).click();
+
+	const screensaver = page.getByTestId('screensaver');
+	await expect(screensaver).toBeVisible();
+	await expect(screensaver.locator('canvas')).toBeVisible();
+
+	await page.keyboard.press('Escape');
+	await expect(screensaver).toHaveCount(0);
+});
+
+test('supports hidden terminal commands', async ({ page }) => {
+	await openDesktop(page);
+	await page.getByRole('button', { name: 'Open MS-DOS Prompt' }).dblclick();
+
+	const dialog = page.getByRole('dialog', { name: 'MS-DOS Prompt' });
+	const input = dialog.getByLabel('Terminal command');
+	const log = dialog.getByRole('log', { name: 'Terminal output' });
+
+	await input.fill('/matrix');
+	await input.press('Enter');
+	await expect(log).toContainText('Wake up, Neo');
+
+	await input.fill('/iddqd');
+	await input.press('Enter');
+	await expect(page.getByTestId('achievement-toast')).toContainText('Area 51');
+});
+
 test.describe('mobile layout', () => {
 	test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
@@ -1084,7 +1335,7 @@ test.describe('mobile layout', () => {
 		const sidebar = page.locator('.explorer-sidebar');
 		await expect(sidebar).toBeVisible();
 		await sidebar.getByRole('button', { name: /^Mobile/ }).tap();
-		await expect(page.getByRole('link', { name: 'SOBI' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'SOBI' })).toBeVisible();
 
 		await page.goto('/contact');
 		await expect(page.locator('.contact-layout')).toHaveCSS('flex-direction', 'column');
@@ -1306,6 +1557,21 @@ test.describe('mobile layout', () => {
 		expect(box!.x + box!.width).toBeLessThanOrEqual(390);
 		expect(box!.y + box!.height).toBeLessThanOrEqual(844);
 	});
+
+	test('opens Calculator and computes on a phone', async ({ page }) => {
+		await openDesktop(page);
+		await page.getByRole('button', { name: 'Start' }).tap();
+		await page.getByRole('menuitem', { name: 'Programs' }).tap();
+		await page.getByRole('menuitem', { name: 'Calculator' }).tap();
+
+		const dialog = page.getByRole('dialog', { name: 'Calculator' });
+		await expect(dialog).toBeVisible();
+		await dialog.getByRole('button', { name: '7', exact: true }).tap();
+		await dialog.getByRole('button', { name: '÷', exact: true }).tap();
+		await dialog.getByRole('button', { name: '2', exact: true }).tap();
+		await dialog.getByRole('button', { name: '=', exact: true }).tap();
+		await expect(dialog.getByTestId('calc-display')).toHaveText('3.5');
+	});
 });
 
 test.describe('small mobile layout', () => {
@@ -1319,12 +1585,17 @@ test.describe('small mobile layout', () => {
 		await programs.tap();
 
 		const submenu = page.getByRole('menu', { name: 'Programs' });
+		const startMenu = page.getByRole('menu', { name: 'Start menu' });
+		const menuBox = await startMenu.boundingBox();
 		const submenuBox = await submenu.boundingBox();
+		expect(menuBox).not.toBeNull();
 		expect(submenuBox).not.toBeNull();
+		expect(menuBox!.x).toBeGreaterThanOrEqual(0);
+		expect(menuBox!.y).toBeGreaterThanOrEqual(0);
+		expect(menuBox!.x + menuBox!.width).toBeLessThanOrEqual(320);
+		expect(menuBox!.y + menuBox!.height).toBeLessThanOrEqual(568);
 		expect(submenuBox!.x).toBeGreaterThanOrEqual(0);
-		expect(submenuBox!.y).toBeGreaterThanOrEqual(0);
 		expect(submenuBox!.x + submenuBox!.width).toBeLessThanOrEqual(320);
-		expect(submenuBox!.y + submenuBox!.height).toBeLessThanOrEqual(568);
 
 		await page.goto('/contact');
 		const listBox = await page.locator('.contact-list').boundingBox();

@@ -4,6 +4,7 @@ import { projects } from '#lib/data/projects';
 import { getAllPosts } from '#lib/data/posts';
 import { profile, skills } from '#lib/data/profile';
 import type { Wallpaper } from '#lib/stores/settings.svelte';
+import type { AchievementId } from '#lib/utils/achievements';
 
 export type TerminalLineKind =
 	'input' | 'output' | 'error' | 'success' | 'muted' | 'accent' | 'banner';
@@ -23,6 +24,7 @@ export type TerminalEffect =
 	| { type: 'toggle-sound' }
 	| { type: 'toggle-crt' }
 	| { type: 'set-wallpaper'; wallpaper: Wallpaper }
+	| { type: 'unlock-achievement'; id: AchievementId }
 	| { type: 'close' };
 
 export interface TerminalContext {
@@ -128,13 +130,23 @@ const OPEN_TARGETS: Record<string, OpenTarget> = {
 	ie: { kind: 'app', value: 'internet' },
 	terminal: { kind: 'app', value: 'terminal' },
 	cmd: { kind: 'app', value: 'terminal' },
+	trophies: { kind: 'app', value: 'trophies' },
+	achievements: { kind: 'app', value: 'trophies' },
+	notepad: { kind: 'app', value: 'notepad' },
+	edit: { kind: 'app', value: 'notepad' },
+	paint: { kind: 'app', value: 'paint' },
+	mspaint: { kind: 'app', value: 'paint' },
+	calc: { kind: 'app', value: 'calc' },
+	calculator: { kind: 'app', value: 'calc' },
 	about: { kind: 'route', value: '/' },
 	home: { kind: 'route', value: '/' },
 	projects: { kind: 'route', value: '/projects' },
 	blog: { kind: 'route', value: '/blog' },
 	contact: { kind: 'route', value: '/contact' },
 	certifications: { kind: 'route', value: '/certifications' },
-	certs: { kind: 'route', value: '/certifications' }
+	certs: { kind: 'route', value: '/certifications' },
+	cv: { kind: 'route', value: '/cv' },
+	resume: { kind: 'route', value: '/cv' }
 };
 
 function line(kind: TerminalLineKind, text: string): TerminalMessage {
@@ -412,6 +424,39 @@ export function executeCommand(raw: string, ctx: TerminalContext): TerminalOutco
 		}
 		case 'theme':
 			return themeLines(parsed.args, ctx);
+		case 'matrix':
+			return {
+				lines: [
+					line('success', 'Wake up, Neo...'),
+					line('output', 'The Matrix has you.'),
+					line('output', 'Follow the white rabbit.'),
+					line('accent', 'Knock, knock.')
+				],
+				effects: []
+			};
+		case 'iddqd':
+			return {
+				lines: [
+					line('success', 'God mode enabled. (Not really, but nice try.)'),
+					line('muted', 'A trophy has been added to My Computer > Trophies.')
+				],
+				effects: [{ type: 'unlock-achievement', id: 'secret' }]
+			};
+		case 'xyzzy':
+			return { lines: [line('muted', 'Nothing happens.')], effects: [] };
+		case 'doom':
+			return {
+				lines: [line('success', 'Rip and tear! Opening Game Station...')],
+				effects: [{ type: 'open-app', app: 'games' }]
+			};
+		case 'secret':
+			return {
+				lines: [
+					line('accent', 'There is no secret here.'),
+					line('muted', 'Older players might remember a certain Konami code.')
+				],
+				effects: []
+			};
 		case 'history':
 			if (!ctx.history.length) {
 				return { lines: [line('muted', 'No commands in history yet.')], effects: [] };

@@ -133,3 +133,27 @@ export const projectCategories = [
 ] as const;
 
 export type ProjectFilter = (typeof projectCategories)[number];
+
+export function slugify(value: string): string {
+	return value
+		.normalize('NFKD')
+		.replace(/[\u0300-\u036f]/g, '')
+		.toLowerCase()
+		.replace(/&/g, ' and ')
+		.replace(/[^a-z0-9]+/g, '-')
+		.replace(/^-+|-+$/g, '');
+}
+
+export function projectSlug(project: Project): string {
+	return slugify(project.title);
+}
+
+const PROJECTS_BY_SLUG = new Map(projects.map((project) => [projectSlug(project), project]));
+
+export function getProject(slug: string): Project | undefined {
+	return PROJECTS_BY_SLUG.get(slug);
+}
+
+export function projectSlugs(): string[] {
+	return [...PROJECTS_BY_SLUG.keys()];
+}

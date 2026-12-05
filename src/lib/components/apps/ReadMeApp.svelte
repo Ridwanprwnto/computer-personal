@@ -55,6 +55,10 @@
 					<PixelIcon name="blog" size={16} />
 					Blog
 				</button>
+				<button class="w95-button" onclick={() => void goto(resolve('/cv'))}>
+					<PixelIcon name="document" size={16} />
+					Curriculum Vitae
+				</button>
 				<button class="w95-button" onclick={() => desktop.openWindow('display')}>
 					<PixelIcon name="display" size={16} />
 					Display Properties
