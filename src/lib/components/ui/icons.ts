@@ -209,6 +209,38 @@ const icons = {
 		<path d="M8 2v3M8 11v3M2 8h3M11 8h3M4 4l2 2M12 12l-2-2M12 4l-2 2M4 12l2-2" stroke="#000" stroke-width="1.5"/>
 		<rect x="7" y="6" width="2" height="2" fill="#fff"/>
 	`,
+	freecell: `
+		<rect x="1" y="4" width="6" height="9" fill="#fff" stroke="#000"/>
+		<rect x="3" y="2" width="6" height="9" fill="#dfdfdf" stroke="#000"/>
+		<rect x="9" y="5" width="6" height="9" fill="#fff" stroke="#000"/>
+		<rect x="5" y="5" width="3" height="1" fill="#000080"/>
+		<path d="M12 8l1.5 2.5h-3z" fill="#d00000"/>
+	`,
+	snake: `
+		<rect x="9" y="2" width="5" height="4" fill="#00a800" stroke="#000"/>
+		<rect x="6" y="5" width="4" height="4" fill="#00a800" stroke="#000"/>
+		<rect x="3" y="8" width="4" height="4" fill="#00a800" stroke="#000"/>
+		<rect x="1" y="11" width="4" height="4" fill="#00a800" stroke="#000"/>
+		<rect x="13" y="3" width="1" height="1" fill="#000"/>
+		<rect x="2" y="2" width="3" height="3" fill="#d00000" stroke="#000"/>
+	`,
+	tetris: `
+		<rect x="1" y="11" width="4" height="4" fill="#0000d8" stroke="#000"/>
+		<rect x="5" y="11" width="4" height="4" fill="#f0c000" stroke="#000"/>
+		<rect x="9" y="11" width="4" height="4" fill="#d00000" stroke="#000"/>
+		<rect x="5" y="7" width="4" height="4" fill="#00a800" stroke="#000"/>
+		<rect x="9" y="3" width="4" height="4" fill="#c0c0c0" stroke="#000"/>
+		<rect x="9" y="7" width="4" height="4" fill="#0000d8" stroke="#000"/>
+	`,
+	breakout: `
+		<rect x="1" y="2" width="4" height="3" fill="#d00000" stroke="#000"/>
+		<rect x="6" y="2" width="4" height="3" fill="#f0c000" stroke="#000"/>
+		<rect x="11" y="2" width="4" height="3" fill="#0000d8" stroke="#000"/>
+		<rect x="3" y="6" width="4" height="3" fill="#00a800" stroke="#000"/>
+		<rect x="8" y="6" width="4" height="3" fill="#d00000" stroke="#000"/>
+		<circle cx="7" cy="12" r="1.5" fill="#fff" stroke="#000"/>
+		<rect x="4" y="14" width="8" height="2" fill="#c0c0c0" stroke="#000"/>
+	`,
 	internet: `
 		<circle cx="8" cy="8" r="5" fill="#0000d8" stroke="#000"/>
 		<path d="M3.5 6.5c1.5 1 7.5 1 9 0" stroke="#60a0ff" fill="none"/>

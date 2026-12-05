@@ -1,6 +1,7 @@
 import type { IconName } from '#lib/components/ui/icons';
 
-export type GameId = 'minesweeper' | 'solitaire' | 'pinball';
+export type GameId =
+	'minesweeper' | 'solitaire' | 'freecell' | 'pinball' | 'snake' | 'tetris' | 'breakout';
 
 /** A concrete mode/level. High scores are stored per key. */
 export type ScoreKey =
@@ -9,7 +10,12 @@ export type ScoreKey =
 	| 'minesweeper:expert'
 	| 'solitaire:draw1'
 	| 'solitaire:draw3'
-	| 'pinball:classic';
+	| 'freecell:classic'
+	| 'pinball:classic'
+	| 'snake:classic'
+	| 'snake:wrap'
+	| 'tetris:classic'
+	| 'breakout:classic';
 
 export interface GameVariant {
 	/** Mode/level id understood by the game component. */
@@ -62,6 +68,17 @@ export const games: GameMeta[] = [
 		]
 	},
 	{
+		id: 'freecell',
+		title: 'FreeCell',
+		icon: 'freecell',
+		description: 'Open dealing. Plan every move to clear all 52 cards into four foundations.',
+		controls:
+			'Click or drag cards. Double-click a card to send it to a foundation. Each free cell holds one card; empty columns accept any run.',
+		scoreLabel: 'Fewest moves',
+		scoreMode: 'low',
+		variants: [{ id: 'classic', label: 'Classic', scoreKey: 'freecell:classic' }]
+	},
+	{
 		id: 'pinball',
 		title: 'Pinball',
 		icon: 'pinball',
@@ -72,6 +89,42 @@ export const games: GameMeta[] = [
 		scoreLabel: 'High score',
 		scoreMode: 'high',
 		variants: [{ id: 'classic', label: 'Classic', scoreKey: 'pinball:classic' }]
+	},
+	{
+		id: 'snake',
+		title: 'Nibbles',
+		icon: 'snake',
+		description: 'Eat the apples, grow longer, and avoid biting your own tail.',
+		controls:
+			'Arrow keys or WASD to steer — you cannot reverse. On touch, swipe across the board or use the on-screen pad.',
+		scoreLabel: 'High score',
+		scoreMode: 'high',
+		variants: [
+			{ id: 'classic', label: 'Classic', scoreKey: 'snake:classic' },
+			{ id: 'wrap', label: 'Wrap', scoreKey: 'snake:wrap' }
+		]
+	},
+	{
+		id: 'tetris',
+		title: 'Tetris',
+		icon: 'tetris',
+		description: 'Fit the falling shapes, clear lines, and survive as long as you can.',
+		controls:
+			'Left/Right or A/D to move, Down or S to soft drop, Up or W to rotate, Space for hard drop, P to pause. On touch, use the pad under the board.',
+		scoreLabel: 'High score',
+		scoreMode: 'high',
+		variants: [{ id: 'classic', label: 'Classic', scoreKey: 'tetris:classic' }]
+	},
+	{
+		id: 'breakout',
+		title: 'Breakout',
+		icon: 'breakout',
+		description: 'Smash the brick wall before you run out of balls.',
+		controls:
+			'Left/Right or A/D to slide the paddle, drag it on touch, tap to serve. Keep the ball above the bottom edge.',
+		scoreLabel: 'High score',
+		scoreMode: 'high',
+		variants: [{ id: 'classic', label: 'Classic', scoreKey: 'breakout:classic' }]
 	}
 ];
 

@@ -17,6 +17,8 @@ type SoundName =
 	| 'drain'
 	| 'bonus'
 	| 'card'
+	| 'eat'
+	| 'line'
 	| 'win';
 
 type WebkitWindow = Window & { webkitAudioContext?: typeof AudioContext };
@@ -124,6 +126,15 @@ export function playSound(name: SoundName) {
 				break;
 			case 'card':
 				tone(740, 0, 0.03, 'triangle', 0.02);
+				break;
+			case 'eat':
+				tone(880, 0, 0.05, 'square', 0.02);
+				tone(1174, 0.04, 0.06, 'square', 0.016);
+				break;
+			case 'line':
+				[523.25, 783.99, 1046.5].forEach((freq, index) => {
+					tone(freq, index * 0.05, 0.1, 'square', 0.02);
+				});
 				break;
 			case 'win':
 				[523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((freq, index) => {

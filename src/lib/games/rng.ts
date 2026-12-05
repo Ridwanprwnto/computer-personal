@@ -1,0 +1,15 @@
+/** Deterministic 0..1 generator for reproducible deals and board layouts. */
+export function createSeededRng(seed: number): () => number {
+	let value = seed >>> 0;
+	return () => {
+		value = (value + 0x6d2b79f5) >>> 0;
+		let t = value;
+		t = Math.imul(t ^ (t >>> 15), t | 1);
+		t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+	};
+}
+
+export function createRandomSeed(): number {
+	return (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
+}

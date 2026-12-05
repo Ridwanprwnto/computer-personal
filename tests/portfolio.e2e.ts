@@ -643,17 +643,21 @@ test('opens the Video Player from the Run dialog', async ({ page }) => {
 	await expect(page.getByRole('dialog', { name: 'Video Player' })).toBeVisible();
 });
 
-test('opens the Game Station and shows the three-game library', async ({ page }) => {
+test('opens the Game Station and shows the seven-game library', async ({ page }) => {
 	await openDesktop(page);
 
 	await page.getByRole('button', { name: 'Open Game Station' }).dblclick();
 
 	const dialog = page.getByRole('dialog', { name: 'Game Station' });
 	await expect(dialog).toBeVisible();
-	await expect(dialog.locator('.game-tile')).toHaveCount(3);
+	await expect(dialog.locator('.game-tile')).toHaveCount(7);
 	await expect(dialog.getByRole('button', { name: 'Minesweeper' })).toBeVisible();
 	await expect(dialog.getByRole('button', { name: 'Solitaire' })).toBeVisible();
+	await expect(dialog.getByRole('button', { name: 'FreeCell' })).toBeVisible();
 	await expect(dialog.getByRole('button', { name: 'Pinball' })).toBeVisible();
+	await expect(dialog.getByRole('button', { name: 'Nibbles' })).toBeVisible();
+	await expect(dialog.getByRole('button', { name: 'Tetris' })).toBeVisible();
+	await expect(dialog.getByRole('button', { name: 'Breakout' })).toBeVisible();
 	await expect(dialog.locator('.statusbar')).toContainText('double-click to play');
 });
 
@@ -766,6 +770,120 @@ test('launches the pinball table with the keyboard', async ({ page }) => {
 	const canvasCentre = canvasBox!.x + canvasBox!.width / 2;
 	const touchCentre = touchBox!.x + touchBox!.width / 2;
 	expect(Math.abs(canvasCentre - touchCentre)).toBeLessThan(2);
+});
+
+test('plays a game of Nibbles from the Game Station', async ({ page }) => {
+	await openDesktop(page);
+	await page.getByRole('button', { name: 'Open Game Station' }).dblclick();
+
+	const dialog = page.getByRole('dialog', { name: 'Game Station' });
+	await dialog.getByRole('button', { name: 'Nibbles' }).dblclick();
+
+	const canvas = dialog.locator('.snake-canvas');
+	await expect(canvas).toBeVisible();
+	await expect(dialog.locator('.snake-status')).toContainText('Ready');
+	await expect(dialog.locator('.snake')).toHaveAttribute('data-score', '0');
+
+	await canvas.click();
+	await page.keyboard.press('ArrowRight');
+	await expect(dialog.locator('.snake-status')).toContainText('Playing');
+
+	await dialog.getByLabel('Game mode').selectOption('wrap');
+	await expect(dialog.locator('.game-variant-label')).toHaveText('Wrap');
+	await expect(dialog.locator('.snake-status')).toContainText('Ready');
+
+	await canvas.click();
+	await page.keyboard.press('ArrowDown');
+	await expect(dialog.locator('.snake-status')).toContainText('Playing');
+
+	await dialog.getByRole('button', { name: 'Pause' }).click();
+	await expect(dialog.locator('.game-paused')).toBeVisible();
+	await dialog.getByRole('button', { name: 'Resume' }).click();
+
+	await dialog.getByRole('button', { name: 'New Game' }).click();
+	await expect(dialog.locator('.snake-status')).toContainText('Ready');
+});
+
+test('plays a game of Breakout from the Game Station', async ({ page }) => {
+	await openDesktop(page);
+	await page.getByRole('button', { name: 'Open Game Station' }).dblclick();
+
+	const dialog = page.getByRole('dialog', { name: 'Game Station' });
+	await dialog.getByRole('button', { name: 'Breakout' }).dblclick();
+
+	const canvas = dialog.locator('.breakout-canvas');
+	await expect(canvas).toBeVisible();
+	await expect(dialog.locator('.breakout-status')).toContainText('Ready');
+	await expect(dialog.locator('.breakout')).toHaveAttribute('data-lives', '3');
+
+	await canvas.click();
+	await expect(dialog.locator('.breakout-status')).toContainText('Playing');
+
+	const board = dialog.locator('.breakout');
+	const before = Number(await board.getAttribute('data-paddle'));
+	await page.keyboard.down('ArrowLeft');
+	await expect
+		.poll(async () => Number(await board.getAttribute('data-paddle')))
+		.toBeLessThan(before);
+	await page.keyboard.up('ArrowLeft');
+
+	await dialog.getByRole('button', { name: 'New Game' }).click();
+	await expect(dialog.locator('.breakout-status')).toContainText('Ready');
+	await expect(dialog.locator('.breakout')).toHaveAttribute('data-lives', '3');
+
+	await canvas.focus();
+	await page.keyboard.press('Space');
+	await expect(dialog.locator('.breakout-status')).toContainText('Playing');
+});
+
+test('plays a game of Tetris from the Game Station', async ({ page }) => {
+	await openDesktop(page);
+	await page.getByRole('button', { name: 'Open Game Station' }).dblclick();
+
+	const dialog = page.getByRole('dialog', { name: 'Game Station' });
+	await dialog.getByRole('button', { name: 'Tetris' }).dblclick();
+
+	const canvas = dialog.locator('.tetris-canvas');
+	await expect(canvas).toBeVisible();
+	await expect(dialog.locator('.tetris-status')).toContainText('Ready');
+
+	const board = dialog.locator('.tetris');
+	await expect(board).toHaveAttribute('data-lines', '0');
+	await expect(dialog.locator('.tetris-next')).toBeVisible();
+	await expect(board).toHaveAttribute('data-next', /^[IOTSZJL]$/);
+
+	await canvas.click();
+	await page.keyboard.press('ArrowLeft');
+	await expect(dialog.locator('.tetris-status')).toContainText('Playing');
+
+	await page.keyboard.press('Space');
+	await expect.poll(async () => Number(await board.getAttribute('data-score'))).toBeGreaterThan(0);
+	await expect(board).toHaveAttribute('data-next', /^[IOTSZJL]$/);
+
+	await dialog.getByRole('button', { name: 'New Game' }).click();
+	await expect(dialog.locator('.tetris-status')).toContainText('Ready');
+	await expect(board).toHaveAttribute('data-score', '0');
+});
+
+test('plays a game of FreeCell from the Game Station', async ({ page }) => {
+	await openDesktop(page);
+	await page.getByRole('button', { name: 'Open Game Station' }).dblclick();
+
+	const dialog = page.getByRole('dialog', { name: 'Game Station' });
+	await dialog.getByRole('button', { name: 'FreeCell' }).dblclick();
+
+	const board = dialog.locator('.freecell');
+	await expect(board).toBeVisible();
+	await expect(board).toHaveAttribute('data-moves', '0');
+	await expect(dialog.locator('.pile-col')).toHaveCount(8);
+
+	// Move the top card of the first column into free cell 1, then undo it.
+	await dialog.locator('.pile-col').first().locator('.sol-card').last().click();
+	await dialog.locator('[data-drop-cell="0"]').click();
+	await expect(board).toHaveAttribute('data-moves', '1');
+
+	await dialog.getByRole('button', { name: 'Undo' }).click();
+	await expect(board).toHaveAttribute('data-moves', '0');
 });
 
 test('opens the Game Station from the Run dialog', async ({ page }) => {
@@ -1074,6 +1192,112 @@ test.describe('mobile layout', () => {
 		const stage = dialog.locator('.game-stage');
 		const scrollable = await stage.evaluate((element) => element.scrollWidth > element.clientWidth);
 		expect(scrollable).toBe(true);
+
+		const box = await dialog.boundingBox();
+		expect(box).not.toBeNull();
+		expect(box!.x).toBeGreaterThanOrEqual(0);
+		expect(box!.y).toBeGreaterThanOrEqual(0);
+		expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+		expect(box!.y + box!.height).toBeLessThanOrEqual(844);
+	});
+
+	test('steers Nibbles with the on-screen pad on a phone', async ({ page }) => {
+		await openDesktop(page);
+		await page.getByRole('button', { name: 'Start' }).tap();
+		await page.getByRole('menuitem', { name: 'Run...' }).tap();
+		await page.getByLabel('Open:').fill('gamestation');
+		await page.getByRole('button', { name: 'OK' }).tap();
+
+		const dialog = page.getByRole('dialog', { name: 'Game Station' });
+		await dialog.getByRole('button', { name: 'Nibbles' }).tap();
+
+		await expect(dialog.locator('.snake-canvas')).toBeVisible();
+		await dialog.getByRole('button', { name: 'Move right' }).tap();
+		await expect(dialog.locator('.snake-status')).toContainText('Playing');
+
+		const box = await dialog.boundingBox();
+		expect(box).not.toBeNull();
+		expect(box!.x).toBeGreaterThanOrEqual(0);
+		expect(box!.y).toBeGreaterThanOrEqual(0);
+		expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+		expect(box!.y + box!.height).toBeLessThanOrEqual(844);
+	});
+
+	test('slides the Breakout paddle with the touch buttons on a phone', async ({ page }) => {
+		await openDesktop(page);
+		await page.getByRole('button', { name: 'Start' }).tap();
+		await page.getByRole('menuitem', { name: 'Run...' }).tap();
+		await page.getByLabel('Open:').fill('gamestation');
+		await page.getByRole('button', { name: 'OK' }).tap();
+
+		const dialog = page.getByRole('dialog', { name: 'Game Station' });
+		await dialog.getByRole('button', { name: 'Breakout' }).tap();
+
+		await expect(dialog.locator('.breakout-canvas')).toBeVisible();
+		await dialog.getByRole('button', { name: 'Launch ball' }).tap();
+		await expect(dialog.locator('.breakout-status')).toContainText('Playing');
+
+		const board = dialog.locator('.breakout');
+		const before = Number(await board.getAttribute('data-paddle'));
+		await dialog.getByRole('button', { name: 'Move paddle left' }).dispatchEvent('pointerdown');
+		await expect
+			.poll(async () => Number(await board.getAttribute('data-paddle')))
+			.toBeLessThan(before);
+		await dialog.getByRole('button', { name: 'Move paddle left' }).dispatchEvent('pointerup');
+
+		const box = await dialog.boundingBox();
+		expect(box).not.toBeNull();
+		expect(box!.x).toBeGreaterThanOrEqual(0);
+		expect(box!.y).toBeGreaterThanOrEqual(0);
+		expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+		expect(box!.y + box!.height).toBeLessThanOrEqual(844);
+	});
+
+	test('hard-drops a Tetris piece with the touch pad on a phone', async ({ page }) => {
+		await openDesktop(page);
+		await page.getByRole('button', { name: 'Start' }).tap();
+		await page.getByRole('menuitem', { name: 'Run...' }).tap();
+		await page.getByLabel('Open:').fill('gamestation');
+		await page.getByRole('button', { name: 'OK' }).tap();
+
+		const dialog = page.getByRole('dialog', { name: 'Game Station' });
+		await dialog.getByRole('button', { name: 'Tetris' }).tap();
+
+		await expect(dialog.locator('.tetris-canvas')).toBeVisible();
+		await expect(dialog.locator('.tetris-next')).toBeVisible();
+		await dialog.getByRole('button', { name: 'Rotate piece' }).tap();
+		await expect(dialog.locator('.tetris-status')).toContainText('Playing');
+
+		await dialog.getByRole('button', { name: 'Hard drop' }).tap();
+		await expect
+			.poll(async () => Number(await dialog.locator('.tetris').getAttribute('data-score')))
+			.toBeGreaterThan(0);
+
+		const box = await dialog.boundingBox();
+		expect(box).not.toBeNull();
+		expect(box!.x).toBeGreaterThanOrEqual(0);
+		expect(box!.y).toBeGreaterThanOrEqual(0);
+		expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+		expect(box!.y + box!.height).toBeLessThanOrEqual(844);
+	});
+
+	test('moves a FreeCell card with taps on a phone', async ({ page }) => {
+		await openDesktop(page);
+		await page.getByRole('button', { name: 'Start' }).tap();
+		await page.getByRole('menuitem', { name: 'Run...' }).tap();
+		await page.getByLabel('Open:').fill('gamestation');
+		await page.getByRole('button', { name: 'OK' }).tap();
+
+		const dialog = page.getByRole('dialog', { name: 'Game Station' });
+		await dialog.getByRole('button', { name: 'FreeCell' }).tap();
+
+		const board = dialog.locator('.freecell');
+		await expect(board).toBeVisible();
+		await expect(board).toHaveAttribute('data-moves', '0');
+
+		await dialog.locator('.pile-col').first().locator('.sol-card').last().tap();
+		await dialog.locator('[data-drop-cell="0"]').tap();
+		await expect(board).toHaveAttribute('data-moves', '1');
 
 		const box = await dialog.boundingBox();
 		expect(box).not.toBeNull();

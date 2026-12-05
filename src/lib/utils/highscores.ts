@@ -29,7 +29,12 @@ const SCORE_KEYS = new Set<ScoreKey>([
 	'minesweeper:expert',
 	'solitaire:draw1',
 	'solitaire:draw3',
-	'pinball:classic'
+	'freecell:classic',
+	'pinball:classic',
+	'snake:classic',
+	'snake:wrap',
+	'tetris:classic',
+	'breakout:classic'
 ]);
 
 function isEntry(value: unknown): value is HighScoreEntry {

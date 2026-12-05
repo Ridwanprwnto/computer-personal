@@ -7,7 +7,11 @@
 	import PixelIcon from '#lib/components/ui/PixelIcon.svelte';
 	import MinesweeperGame from '#lib/components/games/MinesweeperGame.svelte';
 	import SolitaireGame from '#lib/components/games/SolitaireGame.svelte';
+	import FreeCellGame from '#lib/components/games/FreeCellGame.svelte';
 	import PinballGame from '#lib/components/games/PinballGame.svelte';
+	import SnakeGame from '#lib/components/games/SnakeGame.svelte';
+	import BreakoutGame from '#lib/components/games/BreakoutGame.svelte';
+	import TetrisGame from '#lib/components/games/TetrisGame.svelte';
 
 	function initialVariants(): Record<GameId, string> {
 		const map = {} as Record<GameId, string>;
@@ -177,8 +181,16 @@
 					/>
 				{:else if currentGame.id === 'solitaire'}
 					<SolitaireGame variant={currentVariant.id} onrecord={handleRecord} {paused} />
+				{:else if currentGame.id === 'freecell'}
+					<FreeCellGame onrecord={handleRecord} {paused} />
 				{:else if currentGame.id === 'pinball'}
 					<PinballGame onrecord={handleRecord} {paused} />
+				{:else if currentGame.id === 'snake'}
+					<SnakeGame variant={currentVariant.id} onrecord={handleRecord} {paused} />
+				{:else if currentGame.id === 'breakout'}
+					<BreakoutGame onrecord={handleRecord} {paused} />
+				{:else if currentGame.id === 'tetris'}
+					<TetrisGame onrecord={handleRecord} {paused} />
 				{/if}
 			{/key}
 			{#if paused}
