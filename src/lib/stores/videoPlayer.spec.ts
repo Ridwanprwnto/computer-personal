@@ -383,6 +383,27 @@ describe('videoPlayer store', () => {
 		expect(videoPlayer.videos[1].durationMs).toBe(videoConfig.items[1].durationMs);
 	});
 
+	it('applies durations returned by the endpoint to every row', async () => {
+		const fetchMock = vi.fn(
+			() =>
+				new Response(
+					JSON.stringify({
+						items: [
+							{ videoId: 'aaaaaaaaaaa', title: 'A', channel: 'Channel', durationMs: 61000 },
+							{ videoId: 'bbbbbbbbbbb', title: 'B', channel: 'Channel', durationMs: 62000 },
+							{ videoId: 'ccccccccccc', title: 'C', channel: 'Channel', durationMs: 63000 }
+						]
+					}),
+					{ status: 200, headers: { 'content-type': 'application/json' } }
+				)
+		);
+		vi.stubGlobal('fetch', fetchMock);
+
+		await videoPlayer.refreshVideos();
+
+		expect(videoPlayer.videos.map((video) => video.durationMs)).toEqual([61000, 62000, 63000]);
+	});
+
 	it('keeps the fallback list when the endpoint fails', async () => {
 		vi.stubGlobal(
 			'fetch',

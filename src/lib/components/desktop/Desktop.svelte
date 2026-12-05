@@ -38,6 +38,7 @@
 	let errorDialog = $state<{ title: string; message: string } | null>(null);
 	let showBoot = $state(true);
 	let startupPlayed = $state(false);
+	let lastPointer = { x: 0, y: 0 };
 
 	const postTitle = $derived((page.data as { post?: { title?: string } }).post?.title);
 	const meta = $derived(routeMeta(page.url.pathname, postTitle));
@@ -87,7 +88,8 @@
 		desktop.openWindow('main');
 	}
 
-	function handleFirstInteraction() {
+	function handleFirstInteraction(event: PointerEvent) {
+		lastPointer = { x: event.clientX, y: event.clientY };
 		if (startupPlayed) return;
 		startupPlayed = true;
 		playStartupOnce();
@@ -133,7 +135,16 @@
 		event.preventDefault();
 		startOpen = false;
 		selectedIcon = null;
-		contextMenu = { x: event.clientX, y: event.clientY };
+
+		// The runtime event is a PointerEvent; Svelte types this handler as MouseEvent.
+		const pointerType = (event as PointerEvent).pointerType;
+
+		// Touch long-press synthesises contextmenu at 0,0 — fall back to the
+		// last real pointer position recorded on pointerdown.
+		const fromTouch = pointerType === 'touch' || pointerType === 'pen';
+		const x = fromTouch || event.clientX === 0 ? lastPointer.x : event.clientX;
+		const y = fromTouch || event.clientY === 0 ? lastPointer.y : event.clientY;
+		contextMenu = { x, y };
 	}
 
 	function handleGlobalKeydown(event: KeyboardEvent) {

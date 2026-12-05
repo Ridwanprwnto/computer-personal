@@ -47,7 +47,7 @@ VITE_SITE_URL=https://your-domain.example bun run build
 - Certifications: `src/lib/data/certifications.ts`
 - Blog articles: Markdown files in `src/lib/content/posts/`
 - Music playlist: `src/lib/data/music.ts` — set `playlistUrl` to your SoundCloud playlist permalink; the Music Player app streams it through the official SoundCloud Widget API (no API key needed)
-- Video playlist: `src/lib/data/videos.ts` — set `playlistUrl` to your public YouTube playlist. The Video Player reads the live playlist through the server endpoint `/api/videos` (keyless Atom feed), so videos added on YouTube appear automatically, up to the 15 most recent entries. Durations appear once a video is played. The static list in that file is only a fallback. Videos play through the official YouTube IFrame Player API on `youtube-nocookie.com`, and nothing is requested from Google by the browser until the viewer presses Play (click-to-load facade)
+- Video playlist: `src/lib/data/videos.ts` — set `playlistUrl` to your public YouTube playlist. The Video Player reads the live playlist through the server endpoint `/api/videos` (keyless Atom feed), so videos added on YouTube appear automatically, up to the 15 most recent entries. The same endpoint reads durations from the public playlist page, so every row shows its time as soon as the player opens; playback still fills in any duration the page does not expose. The static list in that file is only a fallback. Videos play through the official YouTube IFrame Player API on `youtube-nocookie.com`, and nothing is requested from Google by the browser until the viewer presses Play (click-to-load facade)
 
 Add a new article by creating `src/lib/content/posts/<slug>.md` with frontmatter:
 

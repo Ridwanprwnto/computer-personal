@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { parsePlaylistId, videoConfig, type VideoItem } from '#lib/data/videos';
-import { fetchPlaylistVideos } from '#lib/utils/youtubePlaylist';
+import { fetchPlaylistDurations, fetchPlaylistVideos } from '#lib/utils/youtubePlaylist';
 
 /** The feed is cheap to read, but there is no need to hit YouTube per viewer. */
 const CACHE_TTL_MS = 60 * 1000;
@@ -23,9 +23,17 @@ export const GET: RequestHandler = async ({ fetch, setHeaders }) => {
 			source = 'playlist';
 		} else {
 			try {
-				const fetched = await fetchPlaylistVideos(playlistId, fetch);
-				cache = { items: fetched, at: Date.now() };
-				items = fetched;
+				// The Atom feed has no durations; the playlist page does. Missing
+				// durations are not fatal — playback still fills them in later.
+				const [fetched, durations] = await Promise.all([
+					fetchPlaylistVideos(playlistId, fetch),
+					fetchPlaylistDurations(playlistId, fetch).catch(() => new Map<string, number>())
+				]);
+				items = fetched.map((video) => ({
+					...video,
+					durationMs: durations.get(video.videoId) ?? video.durationMs
+				}));
+				cache = { items, at: Date.now() };
 				source = 'playlist';
 			} catch (error) {
 				console.warn(`[api/videos] Falling back to the static playlist: ${String(error)}`);

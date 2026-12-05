@@ -37,19 +37,19 @@ const VIDEO_PLAYLIST_FIXTURE = {
 			videoId: 'goAU0lY64Qk',
 			title: 'The Backrooms - The Dark Water Nightmare',
 			channel: 'VAPORAMA VISION',
-			durationMs: 0
+			durationMs: 627000
 		},
 		{
 			videoId: 'LpU_iHQLtpg',
 			title: 'The Poolrooms - Lost in the Sunken Purgatory',
 			channel: 'VAPORAMA VISION',
-			durationMs: 0
+			durationMs: 640000
 		},
 		{
 			videoId: 'XEH7hPUEpUY',
 			title: 'The Backrooms - The Infinite Playground',
 			channel: 'VAPORAMA VISION',
-			durationMs: 0
+			durationMs: 646000
 		}
 	]
 };
@@ -513,6 +513,14 @@ test('opens the Video Player with a click-to-load facade', async ({ page }) => {
 	await expect(dialog.locator('.video-stage iframe')).toHaveCount(0);
 	await expect(dialog.locator('.statusbar')).toContainText('3 video(s)');
 
+	// Durations come from the endpoint, so every row shows a time on open.
+	const times = dialog.locator('.video-playlist .player-col-time');
+	await expect(times).toHaveCount(3);
+	for (const label of await times.allInnerTexts()) {
+		expect(label.trim()).not.toBe('—');
+	}
+	await expect(dialog.locator('.video-time')).toContainText('10:27');
+
 	// The facade must not talk to Google before the viewer presses Play.
 	await page.waitForTimeout(600);
 	expect(youtubeRequests).toHaveLength(0);
@@ -870,6 +878,25 @@ test('opens the MS-DOS Prompt from the Start menu Programs list', async ({ page 
 	await expect(page.getByRole('dialog', { name: 'MS-DOS Prompt' })).toBeVisible();
 });
 
+test('keeps the Programs submenu within the desktop viewport', async ({ page }) => {
+	await openDesktop(page);
+
+	await page.getByRole('button', { name: 'Start' }).click();
+	await page.getByRole('menuitem', { name: 'Programs' }).click();
+
+	const submenu = page.getByRole('menu', { name: 'Programs' });
+	await expect(submenu).toBeVisible();
+
+	const box = await submenu.boundingBox();
+	const taskbar = await page.locator('.taskbar').boundingBox();
+	expect(box).not.toBeNull();
+	expect(taskbar).not.toBeNull();
+	expect(box!.y).toBeGreaterThanOrEqual(0);
+	expect(box!.y + box!.height).toBeLessThanOrEqual(taskbar!.y);
+
+	await expect(page.getByRole('menuitem', { name: 'Recycle Bin' })).toBeVisible();
+});
+
 test.describe('mobile layout', () => {
 	test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
@@ -895,6 +922,42 @@ test.describe('mobile layout', () => {
 		await programs.tap();
 		await expect(submenu).toHaveCount(0);
 		await expect(programs).toHaveAttribute('aria-expanded', 'false');
+	});
+
+	test('positions the desktop context menu at the touch point', async ({ page }) => {
+		await openDesktop(page);
+
+		await page.evaluate(() => {
+			const desktop = document.querySelector('.w95-desktop');
+			if (!desktop) throw new Error('desktop not found');
+			desktop.dispatchEvent(
+				new PointerEvent('pointerdown', {
+					bubbles: true,
+					clientX: 120,
+					clientY: 300,
+					pointerType: 'touch'
+				})
+			);
+			desktop.dispatchEvent(
+				new PointerEvent('contextmenu', {
+					bubbles: true,
+					cancelable: true,
+					clientX: 0,
+					clientY: 0,
+					pointerType: 'touch'
+				})
+			);
+		});
+
+		const menu = page.getByRole('menu', { name: 'Desktop menu' });
+		await expect(menu).toBeVisible();
+
+		const box = await menu.boundingBox();
+		expect(box).not.toBeNull();
+		expect(box!.x).toBeCloseTo(120, 0);
+		expect(box!.y).toBeCloseTo(300, 0);
+		expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+		expect(box!.y + box!.height).toBeLessThanOrEqual(844);
 	});
 
 	test('keeps explorer filters and contact layouts usable', async ({ page }) => {

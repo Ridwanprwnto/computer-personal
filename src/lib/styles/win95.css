@@ -742,7 +742,7 @@ a {
 	left: 100%;
 	z-index: 10001;
 	min-width: 190px;
-	max-height: calc(100dvh - var(--taskbar-height) - 12px);
+	max-height: var(--start-submenu-max-height, calc(100dvh - var(--taskbar-height) - 12px));
 	overflow-y: auto;
 	overscroll-behavior: contain;
 	padding: 2px;

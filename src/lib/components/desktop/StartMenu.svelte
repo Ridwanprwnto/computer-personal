@@ -62,6 +62,55 @@
 		lastPointerType = event.pointerType;
 		if (event.pointerType === 'mouse') submenu = name;
 	}
+
+	function fitSubmenu(node: HTMLElement) {
+		const mobile = window.matchMedia('(max-width: 700px)');
+		let frame = 0;
+
+		function apply() {
+			if (mobile.matches) {
+				node.style.removeProperty('top');
+				node.style.removeProperty('--start-submenu-max-height');
+				return;
+			}
+
+			const wrapper = node.offsetParent as HTMLElement | null;
+			if (!wrapper) return;
+
+			const wrapperTop = wrapper.getBoundingClientRect().top;
+			const taskbar = document.querySelector('.taskbar');
+			const limit = (taskbar ? taskbar.getBoundingClientRect().top : window.innerHeight) - 4;
+			const height = node.scrollHeight + 2;
+			let top = wrapperTop - 2;
+
+			if (top + height > limit) top = limit - height;
+			top = Math.max(4, top);
+
+			node.style.top = `${top - wrapperTop}px`;
+			node.style.setProperty('--start-submenu-max-height', `${Math.max(0, limit - top)}px`);
+		}
+
+		function schedule() {
+			window.cancelAnimationFrame(frame);
+			frame = window.requestAnimationFrame(apply);
+		}
+
+		apply();
+
+		const observer = new ResizeObserver(schedule);
+		observer.observe(node);
+		window.addEventListener('resize', schedule);
+		mobile.addEventListener('change', schedule);
+
+		return {
+			destroy() {
+				window.cancelAnimationFrame(frame);
+				observer.disconnect();
+				window.removeEventListener('resize', schedule);
+				mobile.removeEventListener('change', schedule);
+			}
+		};
+	}
 </script>
 
 <div class="start-menu" role="menu" aria-label="Start menu">
@@ -83,7 +132,13 @@
 				<span class="chevron" aria-hidden="true">▶</span>
 			</button>
 			{#if submenu === 'programs'}
-				<div id="start-submenu-programs" class="start-submenu" role="menu" aria-label="Programs">
+				<div
+					id="start-submenu-programs"
+					class="start-submenu"
+					role="menu"
+					aria-label="Programs"
+					use:fitSubmenu
+				>
 					{#each startPrograms as program (program.href)}
 						<button class="start-item" role="menuitem" onclick={() => navigate(program.href)}>
 							<PixelIcon name={program.icon} size={16} />
@@ -139,7 +194,13 @@
 				<span class="chevron" aria-hidden="true">▶</span>
 			</button>
 			{#if submenu === 'documents'}
-				<div id="start-submenu-documents" class="start-submenu" role="menu" aria-label="Documents">
+				<div
+					id="start-submenu-documents"
+					class="start-submenu"
+					role="menu"
+					aria-label="Documents"
+					use:fitSubmenu
+				>
 					{#if posts.length === 0}
 						<button class="start-item" role="menuitem" disabled>No documents</button>
 					{:else}
@@ -178,7 +239,13 @@
 				<span class="chevron" aria-hidden="true">▶</span>
 			</button>
 			{#if submenu === 'settings'}
-				<div id="start-submenu-settings" class="start-submenu" role="menu" aria-label="Settings">
+				<div
+					id="start-submenu-settings"
+					class="start-submenu"
+					role="menu"
+					aria-label="Settings"
+					use:fitSubmenu
+				>
 					<button
 						class="start-item"
 						role="menuitem"
@@ -234,7 +301,13 @@
 				<span class="chevron" aria-hidden="true">▶</span>
 			</button>
 			{#if submenu === 'find'}
-				<div id="start-submenu-find" class="start-submenu" role="menu" aria-label="Find">
+				<div
+					id="start-submenu-find"
+					class="start-submenu"
+					role="menu"
+					aria-label="Find"
+					use:fitSubmenu
+				>
 					<button
 						class="start-item"
 						role="menuitem"
